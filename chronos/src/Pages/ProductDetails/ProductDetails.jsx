@@ -22,7 +22,6 @@ const API_URL = "https://chronosbe.onrender.com/api/v1";
 // GET IMAGE URL
 const getImageUrl = (image) => {
   if (typeof image === "string") return image;
-
   return image?.url || image?.secure_url || "";
 };
 
@@ -32,12 +31,36 @@ const normalizeOptionName = (name) =>
     .trim()
     .toLowerCase();
 
+// NORMALIZE OPTION VALUE
+const normalizeOptionValue = (value) =>
+  String(value ?? "")
+    .trim()
+    .replace(/,+$/, "")
+    .trim()
+    .toLowerCase();
+
+// GET STOCK VALUE
+const getStockValue = (item) => {
+  const value =
+    item?.stock ??
+    item?.quantity ??
+    item?.availableStock ??
+    item?.inventory?.stock ??
+    0;
+
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+};
+
 // PARSE PRODUCT SIZES
 const parseProductSizes = (size) => {
   if (!size) return [];
 
   if (Array.isArray(size)) {
-    return size.map((item) => String(item).trim()).filter(Boolean);
+    return size
+      .map((item) => String(item).trim().replace(/,+$/, "").trim())
+      .filter(Boolean);
   }
 
   if (typeof size === "string") {
@@ -45,7 +68,9 @@ const parseProductSizes = (size) => {
       const parsed = JSON.parse(size);
 
       if (Array.isArray(parsed)) {
-        return parsed.map((item) => String(item).trim()).filter(Boolean);
+        return parsed
+          .map((item) => String(item).trim().replace(/,+$/, "").trim())
+          .filter(Boolean);
       }
     } catch {
       return size
@@ -84,7 +109,16 @@ const ProductDetails = () => {
 
   const hasVariants = variants.length > 0;
 
-  // MAIN PRODUCT IMAGES
+  // OPTION TYPE CHECKS
+  const isColorOption = (name) =>
+    ["color", "colour", "colors", "colours"].includes(
+      normalizeOptionName(name),
+    );
+
+  const isSizeOption = (name) =>
+    ["size", "sizes", "shoe size"].includes(normalizeOptionName(name));
+
+  // BASE PRODUCT IMAGES
   const baseProductImages = useMemo(() => {
     if (!product) return [];
 
@@ -103,14 +137,28 @@ const ProductDetails = () => {
     return [...new Set(variant.images.map(getImageUrl).filter(Boolean))];
   };
 
-  // CREATE OPTION GROUPS
+  // GET OPTION VALUE FROM VARIANT
+  const getVariantOptionValue = (variant, optionName) => {
+    const option = (variant?.options || []).find(
+      (item) =>
+        normalizeOptionName(item.name) === normalizeOptionName(optionName),
+    );
+
+    return normalizeOptionValue(option?.value);
+  };
+
+  // OPTION GROUPS
   const optionGroups = useMemo(() => {
     const groups = {};
 
     variants.forEach((variant) => {
       (variant.options || []).forEach((option) => {
         const name = String(option.name || "").trim();
-        const value = String(option.value || "").trim();
+
+        const value = String(option.value || "")
+          .trim()
+          .replace(/,+$/, "")
+          .trim();
 
         if (!name || !value) return;
 
@@ -118,56 +166,59 @@ const ProductDetails = () => {
 
         if (!groups[key]) {
           groups[key] = {
-            name,
+            name: isSizeOption(name) ? "Size" : name,
             values: [],
           };
         }
 
-        if (!groups[key].values.includes(value)) {
+        const alreadyExists = groups[key].values.some(
+          (existing) =>
+            normalizeOptionValue(existing) === normalizeOptionValue(value),
+        );
+
+        if (!alreadyExists) {
           groups[key].values.push(value);
         }
       });
     });
 
+    // Sort shoe sizes numerically
+    Object.values(groups).forEach((group) => {
+      if (isSizeOption(group.name)) {
+        group.values.sort((a, b) => {
+          const numberA = Number(a);
+          const numberB = Number(b);
+
+          if (Number.isFinite(numberA) && Number.isFinite(numberB)) {
+            return numberA - numberB;
+          }
+
+          return a.localeCompare(b);
+        });
+      }
+    });
+
     return Object.values(groups);
   }, [variants]);
 
-  // IDENTIFY COLOR OPTIONS
-  const isColorOption = (name) =>
-    ["color", "colour", "colors", "colours"].includes(
-      normalizeOptionName(name),
-    );
-
-  // IDENTIFY SIZE OPTIONS
-  const isSizeOption = (name) =>
-    ["size", "sizes", "shoe size"].includes(normalizeOptionName(name));
-
-  // GET VARIANT OPTION VALUE
-  const getVariantOptionValue = (variant, optionName) => {
-    const option = (variant?.options || []).find(
-      (item) =>
-        normalizeOptionName(item.name) === normalizeOptionName(optionName),
-    );
-
-    return String(option?.value || "");
-  };
-
-  // FIND SELECTED VARIANT
+  // SELECTED VARIANT
   const selectedVariant = useMemo(() => {
     if (!hasVariants) return null;
 
     if (optionGroups.length === 0) {
       return (
         variants.find((variant) => variant.sku === selectedOptions.__sku) ||
-        variants.find((variant) => Number(variant.stock) > 0) ||
+        variants.find((variant) => getStockValue(variant) > 0) ||
         variants[0] ||
         null
       );
     }
 
-    const allSelected = optionGroups.every(
-      (group) => selectedOptions[normalizeOptionName(group.name)],
-    );
+    const allSelected = optionGroups.every((group) => {
+      const value = selectedOptions[normalizeOptionName(group.name)];
+
+      return value !== undefined && value !== "";
+    });
 
     if (!allSelected) return null;
 
@@ -177,18 +228,23 @@ const ProductDetails = () => {
           const selectedValue =
             selectedOptions[normalizeOptionName(group.name)];
 
-          return getVariantOptionValue(variant, group.name) === selectedValue;
+          return (
+            getVariantOptionValue(variant, group.name) ===
+            normalizeOptionValue(selectedValue)
+          );
         }),
       ) || null
     );
   }, [variants, hasVariants, optionGroups, selectedOptions]);
 
-  // SELECTED VARIANT STOCK
+  // STOCK
   const stock = hasVariants
-    ? Number(selectedVariant?.stock) || 0
-    : Number(product?.stock) || 0;
+    ? selectedVariant
+      ? getStockValue(selectedVariant)
+      : 0
+    : getStockValue(product);
 
-  // NORMAL PRODUCT SIZES
+  // NORMAL SIZES
   const availableSizes = parseProductSizes(product?.size);
 
   const requiresSize = !hasVariants && availableSizes.length > 0;
@@ -196,20 +252,19 @@ const ProductDetails = () => {
   // SELECTED VARIANT IMAGES
   const variantImages = getVariantImages(selectedVariant);
 
-  // SHOW ALL PRODUCT AND VARIANT IMAGES
+  // ALL PRODUCT IMAGES
   const productImages = [...new Set([...baseProductImages, ...variantImages])];
 
-  // GET COLOR IMAGE
+  // COLOR IMAGE
   const getColorImage = (colorValue, groupName) => {
     const matchingVariant = variants.find(
       (variant) =>
-        getVariantOptionValue(variant, groupName) === colorValue &&
+        getVariantOptionValue(variant, groupName) ===
+          normalizeOptionValue(colorValue) &&
         getVariantImages(variant).length > 0,
     );
 
-    const images = getVariantImages(matchingVariant);
-
-    return images[0] || baseProductImages[0] || "";
+    return getVariantImages(matchingVariant)[0] || baseProductImages[0] || "";
   };
 
   // PRICE FORMAT
@@ -227,6 +282,8 @@ const ProductDetails = () => {
 
   // FETCH PRODUCT
   useEffect(() => {
+    let cancelled = false;
+
     const fetchProduct = async () => {
       try {
         setLoading(true);
@@ -251,25 +308,34 @@ const ProductDetails = () => {
           throw new Error("Product not found");
         }
 
+        if (cancelled) return;
+
+        console.log("PRODUCT API RESPONSE:", fetchedProduct);
+
         setProduct(fetchedProduct);
 
         const fetchedVariants = Array.isArray(fetchedProduct.variants)
           ? fetchedProduct.variants
           : [];
 
-        // SELECT FIRST AVAILABLE VARIANT
+        // FIRST AVAILABLE VARIANT
         const firstVariant =
-          fetchedVariants.find((variant) => Number(variant.stock) > 0) ||
+          fetchedVariants.find((variant) => getStockValue(variant) > 0) ||
           fetchedVariants[0];
 
-        // SELECT FIRST VARIANT OPTIONS
+        // INITIAL VARIANT OPTIONS
         if (firstVariant) {
           const initialOptions = {};
 
           (firstVariant.options || []).forEach((option) => {
-            initialOptions[normalizeOptionName(option.name)] = String(
-              option.value,
-            );
+            const key = normalizeOptionName(option.name);
+
+            if (initialOptions[key] === undefined) {
+              initialOptions[key] = String(option.value ?? "")
+                .trim()
+                .replace(/,+$/, "")
+                .trim();
+            }
           });
 
           if (!(firstVariant.options || []).length) {
@@ -279,7 +345,7 @@ const ProductDetails = () => {
           setSelectedOptions(initialOptions);
         }
 
-        // INITIAL PRODUCT IMAGE
+        // INITIAL IMAGE
         const mainImages = [
           ...(Array.isArray(fetchedProduct.images)
             ? fetchedProduct.images
@@ -295,7 +361,7 @@ const ProductDetails = () => {
 
         setSelectedImage(firstVariantImages[0] || mainImages[0] || "");
 
-        // FETCH RELATED PRODUCTS
+        // RELATED PRODUCTS
         try {
           const productsResponse = await axios.get(`${API_URL}/products`);
 
@@ -315,75 +381,106 @@ const ProductDetails = () => {
             )
             .slice(0, 3);
 
-          setRelatedProducts(related);
+          if (!cancelled) {
+            setRelatedProducts(related);
+          }
         } catch (relatedError) {
           console.error("Related products error:", relatedError);
         }
       } catch (err) {
         console.error("Product fetching error:", err);
 
-        setError(
-          err.response?.data?.message ||
-            err.message ||
-            "Unable to load this product.",
-        );
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message ||
+              err.message ||
+              "Unable to load this product.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     if (id) fetchProduct();
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  // HANDLE COLOR, SIZE AND OTHER OPTION SELECTION
+  // HANDLE OPTION SELECTION
   const handleOptionChange = (groupName, value) => {
     const changedKey = normalizeOptionName(groupName);
+    const normalizedValue = normalizeOptionValue(value);
 
-    const matchingVariants = variants.filter(
-      (variant) => getVariantOptionValue(variant, groupName) === value,
-    );
+    console.log("OPTION CLICKED:", groupName, value);
 
-    if (matchingVariants.length === 0) return;
-
-    // KEEP OTHER SELECTED OPTIONS WHEN POSSIBLE
-    let candidates = matchingVariants;
-
-    optionGroups.forEach((group) => {
-      const key = normalizeOptionName(group.name);
-
-      if (key === changedKey) return;
-
-      const currentValue = selectedOptions[key];
-
-      if (!currentValue) return;
-
-      const filtered = candidates.filter(
-        (variant) =>
-          getVariantOptionValue(variant, group.name) === currentValue,
+    // FIND IN-STOCK VARIANTS MATCHING CLICKED OPTION
+    const matchingVariants = variants.filter((variant) => {
+      return (
+        getVariantOptionValue(variant, groupName) === normalizedValue &&
+        getStockValue(variant) > 0
       );
-
-      if (filtered.length > 0) {
-        candidates = filtered;
-      }
     });
 
-    // PREFER AN IN-STOCK VARIANT
-    const nextVariant =
-      candidates.find((variant) => Number(variant.stock) > 0) || candidates[0];
+    if (!matchingVariants.length) return;
 
-    // UPDATE ALL OPTIONS TO MATCH THE VARIANT
+    // KEEP OTHER SELECTED OPTIONS WHEN POSSIBLE
+    const compatibleVariants = matchingVariants.filter((variant) =>
+      optionGroups.every((group) => {
+        const key = normalizeOptionName(group.name);
+
+        if (key === changedKey) return true;
+
+        const currentValue = selectedOptions[key];
+
+        if (!currentValue) return true;
+
+        return (
+          getVariantOptionValue(variant, group.name) ===
+          normalizeOptionValue(currentValue)
+        );
+      }),
+    );
+
+    // FALL BACK TO AN AVAILABLE COMBINATION
+    const candidates =
+      compatibleVariants.length > 0 ? compatibleVariants : matchingVariants;
+
+    const nextVariant = candidates[0];
+
+    if (!nextVariant) return;
+
+    // UPDATE ALL OPTIONS
     const nextOptions = {};
 
     (nextVariant.options || []).forEach((option) => {
-      nextOptions[normalizeOptionName(option.name)] = String(option.value);
+      const key = normalizeOptionName(option.name);
+
+      if (nextOptions[key] === undefined) {
+        nextOptions[key] = String(option.value ?? "")
+          .trim()
+          .replace(/,+$/, "")
+          .trim();
+      }
     });
+
+    if (!(nextVariant.options || []).length) {
+      nextOptions.__sku = nextVariant.sku;
+    }
+
+    console.log("NEW OPTIONS:", nextOptions);
+    console.log("NEW VARIANT:", nextVariant);
 
     setSelectedOptions(nextOptions);
     setQuantity(1);
     setCartMessage("");
   };
 
-  // UPDATE MAIN IMAGE WHEN SELECTED VARIANT CHANGES
+  // UPDATE IMAGE WHEN VARIANT CHANGES
   useEffect(() => {
     if (!selectedVariant) return;
 
@@ -394,30 +491,41 @@ const ProductDetails = () => {
     }
   }, [selectedVariant]);
 
-  // CHECK IF OPTION VALUE HAS AVAILABLE STOCK
+  // CHECK OPTION AVAILABILITY
   const isOptionAvailable = (group, value) => {
     return variants.some((variant) => {
-      if (Number(variant.stock) <= 0) return false;
+      // MATCH CLICKED OPTION
+      const matchesValue =
+        getVariantOptionValue(variant, group.name) ===
+        normalizeOptionValue(value);
 
-      const matchesCurrentOption =
-        getVariantOptionValue(variant, group.name) === value;
+      if (!matchesValue) return false;
 
-      if (!matchesCurrentOption) return false;
+      // MUST HAVE STOCK
+      if (getStockValue(variant) <= 0) return false;
 
+      // CHECK OTHER SELECTED OPTIONS
       return optionGroups.every((otherGroup) => {
-        if (
-          normalizeOptionName(otherGroup.name) ===
-          normalizeOptionName(group.name)
-        ) {
+        const currentKey = normalizeOptionName(group.name);
+        const otherKey = normalizeOptionName(otherGroup.name);
+
+        // IGNORE CURRENT OPTION
+        if (currentKey === otherKey) return true;
+
+        // ALLOW COLOR CHANGE EVEN IF CURRENT SIZE
+        // DOES NOT EXIST IN THE NEW COLOR
+        if (isColorOption(group.name) && isSizeOption(otherGroup.name)) {
           return true;
         }
 
-        const currentValue =
-          selectedOptions[normalizeOptionName(otherGroup.name)];
+        const currentValue = selectedOptions[otherKey];
 
         if (!currentValue) return true;
 
-        return getVariantOptionValue(variant, otherGroup.name) === currentValue;
+        return (
+          getVariantOptionValue(variant, otherGroup.name) ===
+          normalizeOptionValue(currentValue)
+        );
       });
     });
   };
@@ -450,40 +558,42 @@ const ProductDetails = () => {
   };
 
   // CART PRODUCT
-  const getCartProduct = () => ({
-    ...product,
+  const getCartProduct = () => {
+    const selectedSizeGroup = optionGroups.find((group) =>
+      isSizeOption(group.name),
+    );
 
-    name: productName,
+    const variantSize = selectedSizeGroup
+      ? selectedOptions[normalizeOptionName(selectedSizeGroup.name)] || ""
+      : "";
 
-    image: selectedImage || variantImages[0] || baseProductImages[0] || "",
+    return {
+      ...product,
 
-    images: productImages,
+      name: productName,
 
-    price: Number(product.price),
+      image: selectedImage || variantImages[0] || baseProductImages[0] || "",
 
-    size: hasVariants
-      ? optionGroups.find((group) => isSizeOption(group.name))
-        ? selectedOptions[
-            normalizeOptionName(
-              optionGroups.find((group) => isSizeOption(group.name)).name,
-            )
-          ] || ""
-        : ""
-      : selectedSize,
+      images: productImages,
 
-    selectedVariant: selectedVariant
-      ? {
-          sku: selectedVariant.sku,
-          stock: Number(selectedVariant.stock) || 0,
-          options: selectedVariant.options || [],
-          images: selectedVariant.images || [],
-        }
-      : null,
+      price: Number(product.price),
 
-    sku: selectedVariant?.sku || "",
+      size: hasVariants ? variantSize : selectedSize,
 
-    variantOptions: selectedVariant?.options || [],
-  });
+      selectedVariant: selectedVariant
+        ? {
+            sku: selectedVariant.sku,
+            stock: getStockValue(selectedVariant),
+            options: selectedVariant.options || [],
+            images: selectedVariant.images || [],
+          }
+        : null,
+
+      sku: selectedVariant?.sku || "",
+
+      variantOptions: selectedVariant?.options || [],
+    };
+  };
 
   // ADD TO CART
   const handleAddToCart = () => {
@@ -553,7 +663,7 @@ const ProductDetails = () => {
         <p className="text-sm text-gray-500">{error || "Product not found"}</p>
 
         <Link
-          to="/collections"
+          to="/Collection"
           className="bg-[#421713] text-white px-6 py-3 text-sm"
         >
           BACK TO COLLECTION
@@ -569,7 +679,7 @@ const ProductDetails = () => {
         <p className="text-xs md:text-sm text-gray-500">
           <Link to="/">Home</Link>
           <span className="mx-2">›</span>
-          <Link to="/collections">Collections</Link>
+          <Link to="/Collection">Collections</Link>
           <span className="mx-2">›</span>
           <span>{product.category || "Products"}</span>
           <span className="mx-2">›</span>
@@ -692,7 +802,7 @@ const ProductDetails = () => {
               </span>
             </div>
 
-            {/* DESCRIPTION BELOW PRICE */}
+            {/* DESCRIPTION */}
             <p className="text-sm md:text-base text-gray-600 mt-4 leading-7">
               {product.description ||
                 "Discover timeless design and exceptional craftsmanship with this CHRONOS collection piece."}
@@ -708,8 +818,7 @@ const ProductDetails = () => {
                   const colorOption = isColorOption(group.name);
 
                   return (
-                    <div key={group.name}>
-                      {/* OPTION TITLE */}
+                    <div key={normalizeOptionName(group.name)}>
                       <div className="flex items-center justify-between mb-3">
                         <p className="text-sm font-semibold tracking-widest uppercase">
                           Select {group.name}
@@ -728,12 +837,17 @@ const ProductDetails = () => {
                           {group.values.map((value) => {
                             const colorImage = getColorImage(value, group.name);
 
-                            const isSelected = selectedValue === value;
+                            const isSelected =
+                              normalizeOptionValue(selectedValue) ===
+                              normalizeOptionValue(value);
+
+                            const available = isOptionAvailable(group, value);
 
                             return (
                               <button
                                 key={value}
                                 type="button"
+                                disabled={!available}
                                 onClick={() =>
                                   handleOptionChange(group.name, value)
                                 }
@@ -741,7 +855,7 @@ const ProductDetails = () => {
                                   isSelected
                                     ? "border-[#421713] text-[#421713]"
                                     : "border-gray-300 text-gray-500 hover:border-[#421713]"
-                                }`}
+                                } disabled:opacity-40 disabled:cursor-not-allowed`}
                               >
                                 {colorImage && (
                                   <img
@@ -762,7 +876,9 @@ const ProductDetails = () => {
                         /* SIZE AND OTHER OPTIONS */
                         <div className="flex flex-wrap gap-2">
                           {group.values.map((value) => {
-                            const isSelected = selectedValue === value;
+                            const isSelected =
+                              normalizeOptionValue(selectedValue) ===
+                              normalizeOptionValue(value);
 
                             const available = isOptionAvailable(group, value);
 
@@ -898,7 +1014,6 @@ const ProductDetails = () => {
                   }`}
                 >
                   <Check size={16} />
-
                   <p className="text-xs md:text-sm">{cartMessage}</p>
                 </div>
 
@@ -922,7 +1037,6 @@ const ProductDetails = () => {
             <div className="grid grid-cols-3 border-t border-gray-200 mt-7 pt-5">
               <div className="flex flex-col items-center text-center gap-2">
                 <ShieldCheck size={19} />
-
                 <p className="text-[10px] md:text-xs tracking-wide text-gray-500">
                   AUTHENTICITY GUARANTEED
                 </p>
@@ -930,7 +1044,6 @@ const ProductDetails = () => {
 
               <div className="flex flex-col items-center text-center gap-2">
                 <Truck size={19} />
-
                 <p className="text-[10px] md:text-xs tracking-wide text-gray-500">
                   FREE SHIPPING
                 </p>
@@ -938,7 +1051,6 @@ const ProductDetails = () => {
 
               <div className="flex flex-col items-center text-center gap-2">
                 <RefreshCcw size={19} />
-
                 <p className="text-[10px] md:text-xs tracking-wide text-gray-500">
                   30-DAY RETURNS
                 </p>
@@ -954,7 +1066,7 @@ const ProductDetails = () => {
           <h2 className="text-xl md:text-2xl font-serif">You May Also Like</h2>
 
           <Link
-            to="/collections"
+            to="/Collection"
             className="flex items-center gap-2 text-xs md:text-sm hover:text-[#c49a25]"
           >
             View All
