@@ -182,7 +182,7 @@ const ProductDetails = () => {
       });
     });
 
-    // Sort shoe sizes numerically
+    // SORT SHOE SIZES NUMERICALLY
     Object.values(groups).forEach((group) => {
       if (isSizeOption(group.name)) {
         group.values.sort((a, b) => {
@@ -494,26 +494,20 @@ const ProductDetails = () => {
   // CHECK OPTION AVAILABILITY
   const isOptionAvailable = (group, value) => {
     return variants.some((variant) => {
-      // MATCH CLICKED OPTION
       const matchesValue =
         getVariantOptionValue(variant, group.name) ===
         normalizeOptionValue(value);
 
       if (!matchesValue) return false;
 
-      // MUST HAVE STOCK
       if (getStockValue(variant) <= 0) return false;
 
-      // CHECK OTHER SELECTED OPTIONS
       return optionGroups.every((otherGroup) => {
         const currentKey = normalizeOptionName(group.name);
         const otherKey = normalizeOptionName(otherGroup.name);
 
-        // IGNORE CURRENT OPTION
         if (currentKey === otherKey) return true;
 
-        // ALLOW COLOR CHANGE EVEN IF CURRENT SIZE
-        // DOES NOT EXIST IN THE NEW COLOR
         if (isColorOption(group.name) && isSizeOption(otherGroup.name)) {
           return true;
         }
@@ -819,16 +813,12 @@ const ProductDetails = () => {
 
                   return (
                     <div key={normalizeOptionName(group.name)}>
-                      <div className="flex items-center justify-between mb-3">
+                      {/* OPTION HEADING */}
+                      {/* Removed the extra selected value on the right */}
+                      <div className="mb-3">
                         <p className="text-sm font-semibold tracking-widest uppercase">
                           Select {group.name}
                         </p>
-
-                        {selectedValue && (
-                          <p className="text-xs text-gray-500">
-                            {selectedValue}
-                          </p>
-                        )}
                       </div>
 
                       {/* COLOR OPTIONS */}
