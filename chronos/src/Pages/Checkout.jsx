@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaMapMarkerAlt } from "react-icons/fa";
 
@@ -8,16 +8,17 @@ import PaymentForm from "../Components/Components/PaymentForm";
 import OrderSummery from "../Components/Components/OrderSummery";
 
 import { useCart } from "../Context/CartContext";
-import useCreateOrder from "../Hooks/useCreateOrder";
+import api from "../Services/api";
 
 const Checkout = () => {
   const navigate = useNavigate();
 
-  // Restore checkout details after login redirect
+  // Checkout step
   const [step, setStep] = useState(() => {
     return Number(sessionStorage.getItem("checkoutStep")) || 1;
   });
 
+  // Shipping details
   const [shipping, setShipping] = useState(() => {
     try {
       return JSON.parse(sessionStorage.getItem("checkoutShipping")) || null;
@@ -26,17 +27,45 @@ const Checkout = () => {
     }
   });
 
-  const { cart, clearCart } = useCart();
-  const { createOrder, isLoading } = useCreateOrder();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
+  const { cart, clearCart } = useCart();
+
+  // Save checkout progress
+  useEffect(() => {
+    sessionStorage.setItem("checkoutStep", String(step));
+  }, [step]);
+
+  useEffect(() => {
+    if (shipping) {
+      sessionStorage.setItem("checkoutShipping", JSON.stringify(shipping));
+    }
+  }, [shipping]);
+
+  // --------------------------------
+  // START STRIPE CHECKOUT
+  // --------------------------------
   const handlePlaceOrder = async () => {
-    if (!shipping || cart.length === 0) return;
+    if (isLoading) return;
+
+    if (!shipping) {
+      setError("Please complete your shipping details.");
+      setStep(1);
+      return;
+    }
+
+    if (!cart || cart.length === 0) {
+      setError("Your cart is empty.");
+      return;
+    }
 
     const token = localStorage.getItem("token");
 
-    // Save checkout details before redirecting to login
+    // Login verification
     if (!token) {
       sessionStorage.setItem("checkoutShipping", JSON.stringify(shipping));
+
       sessionStorage.setItem("checkoutStep", "3");
 
       navigate("/login", {
@@ -46,18 +75,96 @@ const Checkout = () => {
       return;
     }
 
-    // Create order after login
-    const order = await createOrder(cart, shipping);
+    try {
+      setIsLoading(true);
+      setError("");
 
-    if (order) {
-      clearCart();
+      // Send product IDs and quantities.
+      // Backend must calculate prices from MongoDB.
+      const products = cart.map((item) => ({
+        product: item._id,
+        quantity: Number(item.quantity),
+        size:
+          item.selectedVariant?.options?.find(
+            (option) => option.name?.toLowerCase() === "size",
+          )?.value ||
+          item.size ||
+          "",
+        variantSku: item.selectedVariant?.sku || "",
+      }));
 
-      setStep(1);
-      setShipping(null);
+      const response = await api.post("/payments/create-checkout-session", {
+        products,
+        shippingAddress: [
+          shipping.firstName,
+          shipping.lastName,
+          shipping.phone,
+          shipping.email,
+          shipping.address,
+          shipping.city,
+          shipping.postalCode,
+          shipping.country,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      });
 
-      sessionStorage.removeItem("checkoutShipping");
-      sessionStorage.removeItem("checkoutStep");
+      if (!response.data?.url) {
+        throw new Error("Stripe payment URL was not returned.");
+      }
+
+      // Save session details before redirecting
+      sessionStorage.setItem("pendingStripeCheckout", "true");
+
+      // Redirect to Stripe hosted checkout
+      window.location.assign(response.data.url);
+    } catch (err) {
+      console.error("Stripe Checkout Error:", err);
+
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to start payment. Please try again.",
+      );
+
+      setIsLoading(false);
     }
+  };
+
+  // --------------------------------
+  // CHECKOUT SUCCESS / CANCEL
+  // --------------------------------
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    const payment = params.get("payment");
+    const sessionId = params.get("session_id");
+
+    if (payment === "success" && sessionId) {
+      // Do not clear cart here.
+      // Clear it only after the backend verifies payment.
+      navigate(`/payment-success?session_id=${encodeURIComponent(sessionId)}`, {
+        replace: true,
+      });
+    }
+
+    if (payment === "cancel") {
+      setError("Payment was cancelled. You can try again.");
+      setStep(3);
+    }
+  }, [navigate]);
+
+  // --------------------------------
+  // RESET CHECKOUT
+  // --------------------------------
+  const handleShippingNext = () => {
+    if (!shipping) {
+      setError("Please enter your shipping information.");
+      return;
+    }
+
+    setError("");
+    setStep(2);
   };
 
   return (
@@ -76,35 +183,55 @@ const Checkout = () => {
           <CheckoutStep step={step} />
         </div>
 
+        {/* Error Message */}
+        {error && (
+          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+            {error}
+          </div>
+        )}
+
         {/* Main Checkout Layout */}
         <div className="flex items-start justify-between gap-12">
-          {/* Left Side */}
+          {/* LEFT SIDE */}
           <div
             className={`w-full ${
               step === 1 ? "max-w-[750px]" : "max-w-[660px]"
             }`}
           >
-            {/* Shipping Form */}
+            {/* STEP 1: SHIPPING */}
             {step === 1 && (
               <ShippingForm
-                onNext={() => setStep(2)}
-                onShippingChange={setShipping}
+                onNext={handleShippingNext}
+                onShippingChange={(data) => {
+                  setShipping(data);
+                  setError("");
+                }}
               />
             )}
 
-            {/* Payment Form */}
+            {/* STEP 2: PAYMENT */}
             {step === 2 && (
               <PaymentForm
-                onNext={() => setStep(3)}
-                onBack={() => setStep(1)}
+                onNext={() => {
+                  setError("");
+                  setStep(3);
+                }}
+                onBack={() => {
+                  setError("");
+                  setStep(1);
+                }}
               />
             )}
 
-            {/* Order Review */}
+            {/* STEP 3: REVIEW ORDER */}
             {step === 3 && (
               <div className="w-full">
                 <button
-                  onClick={() => setStep(2)}
+                  type="button"
+                  onClick={() => {
+                    setError("");
+                    setStep(2);
+                  }}
                   className="mb-8 flex items-center gap-2 text-sm text-gray-400 hover:text-gray-600"
                 >
                   <span>←</span>
@@ -125,6 +252,8 @@ const Checkout = () => {
                     <p>{shipping.email}</p>
                     <p>{shipping.phone}</p>
 
+                    {shipping.address && <p>{shipping.address}</p>}
+
                     <p>
                       {shipping.city}, {shipping.postalCode}
                     </p>
@@ -133,20 +262,56 @@ const Checkout = () => {
                   </div>
                 )}
 
+                {/* CART ITEMS */}
+                <div className="mb-6 border-y border-gray-200 py-4">
+                  <h3 className="mb-3 text-sm font-semibold text-[#421713]">
+                    Order Items ({cart.length})
+                  </h3>
+
+                  {cart.map((item) => (
+                    <div
+                      key={item.cartItemId}
+                      className="flex justify-between gap-4 py-2 text-sm"
+                    >
+                      <div>
+                        <p className="font-medium text-gray-800">{item.name}</p>
+
+                        <p className="text-xs text-gray-500">
+                          Quantity: {item.quantity}
+                          {item.size ? ` | Size: ${item.size}` : ""}
+                        </p>
+                      </div>
+
+                      <p className="whitespace-nowrap text-gray-700">
+                        ₹
+                        {(
+                          Number(item.price) * Number(item.quantity)
+                        ).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* PLACE ORDER */}
                 <button
+                  type="button"
                   onClick={handlePlaceOrder}
                   disabled={isLoading || cart.length === 0}
-                  className="flex h-12 w-full items-center justify-center gap-2 bg-yellow-400 text-sm font-semibold hover:bg-yellow-500 disabled:opacity-50"
+                  className="flex h-12 w-full items-center justify-center gap-2 bg-yellow-400 text-sm font-semibold tracking-wide text-black transition hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isLoading ? "PLACING ORDER..." : "PLACE ORDER"}
+                  {isLoading ? "REDIRECTING TO STRIPE..." : "PLACE ORDER"}
 
                   <span>🔒</span>
                 </button>
+
+                <p className="mt-4 text-center text-xs text-gray-400">
+                  Secure payment powered by Stripe.
+                </p>
               </div>
             )}
           </div>
 
-          {/* Right Side - Order Summary */}
+          {/* RIGHT SIDE - ORDER SUMMARY */}
           <div className="w-full max-w-[350px] shrink-0">
             <OrderSummery />
           </div>

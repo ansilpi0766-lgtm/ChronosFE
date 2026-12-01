@@ -1,10 +1,9 @@
 import React from "react";
-import { FaCreditCard } from "react-icons/fa";
+import { FaCreditCard, FaShieldAlt } from "react-icons/fa";
 
 const PaymentForm = ({ onNext, onBack }) => {
   return (
     <div className="relative -top-3 w-full min-h-[420px]">
-      {/* Back Button */}
       <button
         type="button"
         onClick={onBack}
@@ -14,88 +13,46 @@ const PaymentForm = ({ onNext, onBack }) => {
         Back
       </button>
 
-      {/* Payment Details Heading */}
       <h2 className="mb-6 flex items-center gap-2 text-lg font-medium">
-        <FaCreditCard className="text-base text-[#421713]" />
-        Payment Details
+        <FaCreditCard className="text-[#421713]" />
+        Payment Method
       </h2>
 
-      {/* Name on Card */}
-      <div className="mb-4">
-        <label className="mb-2 block text-xs font-medium text-gray-700">
-          Name on Card
-        </label>
+      <div className="border border-[#421713] bg-[#fffdf8] p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <FaCreditCard className="text-2xl text-[#421713]" />
+            <div>
+              <p className="text-sm font-semibold text-[#421713]">
+                Credit / Debit Card
+              </p>
+              <p className="mt-1 text-xs text-gray-500">
+                Secure payment powered by Stripe
+              </p>
+            </div>
+          </div>
 
-        <input
-          type="text"
-          name="cardholderName"
-          autoComplete="cc-name"
-          placeholder="Enter name on card"
-          className="h-11 w-full border border-gray-300 bg-gray-50 px-4 text-sm outline-none focus:border-[#421713]"
-        />
-      </div>
-
-      {/* Card Number */}
-      <div className="mb-4">
-        <label className="mb-2 block text-xs font-medium text-gray-700">
-          Card Number
-        </label>
-
-        <input
-          type="text"
-          name="cardNumber"
-          autoComplete="cc-number"
-          inputMode="numeric"
-          placeholder="1234 5678 9012 3456"
-          className="h-11 w-full border border-gray-300 bg-gray-50 px-4 text-sm outline-none focus:border-[#421713]"
-        />
-      </div>
-
-      {/* Expiry + CVV */}
-      <div className="mb-6 flex w-full gap-4">
-        <div className="w-1/2">
-          <label className="mb-2 block text-xs font-medium text-gray-700">
-            Expiry Date
-          </label>
-
-          <input
-            type="text"
-            name="cardExpiry"
-            autoComplete="cc-exp"
-            inputMode="numeric"
-            placeholder="MM/YY"
-            className="h-11 w-full border border-gray-300 bg-gray-50 px-4 text-sm outline-none focus:border-[#421713]"
-          />
+          <span className="text-xs font-semibold text-green-700">Secure</span>
         </div>
 
-        <div className="w-1/2">
-          <label className="mb-2 block text-xs font-medium text-gray-700">
-            CVV
-          </label>
-
-          <input
-            type="password"
-            name="cardCvv"
-            autoComplete="cc-csc"
-            inputMode="numeric"
-            placeholder="123"
-            className="h-11 w-full border border-gray-300 bg-gray-50 px-4 text-sm outline-none focus:border-[#421713]"
-          />
+        <div className="mt-5 flex gap-3 text-xs text-gray-500">
+          <span>VISA</span>
+          <span>Mastercard</span>
+          <span>AMEX</span>
         </div>
       </div>
 
-      {/* Review Order Button */}
       <button
         type="button"
         onClick={onNext}
-        className="h-11 w-full bg-yellow-400 text-xs font-semibold tracking-wider text-black transition hover:bg-yellow-500"
+        className="mt-7 h-11 w-full bg-yellow-400 text-xs font-semibold tracking-wider text-black transition hover:bg-yellow-500"
       >
         REVIEW ORDER →
       </button>
 
-      {/* Security Information */}
-      <p className="mt-4 text-center text-xs text-gray-400">
-        🔒 Your payment information is secure and encrypted.
+      <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-gray-400">
+        <FaShieldAlt />
+        Secure and encrypted payment powered by Stripe.
       </p>
     </div>
   );

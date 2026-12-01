@@ -52,9 +52,7 @@ export const CartProvider = ({ children }) => {
     if (!product?._id) return false;
 
     const cartItemId = getCartItemId(product);
-
     const requestedQuantity = Math.max(1, Number(quantity) || 1);
-
     const availableStock = getAvailableStock(product);
 
     if (Number.isFinite(availableStock) && availableStock <= 0) {
@@ -62,7 +60,6 @@ export const CartProvider = ({ children }) => {
       return false;
     }
 
-    // Check whether product already exists
     const existingProduct = cart.find((item) => item.cartItemId === cartItemId);
 
     if (existingProduct) {
@@ -85,7 +82,6 @@ export const CartProvider = ({ children }) => {
     ]);
 
     toast.success("Product added to cart!");
-
     return true;
   };
 
@@ -96,7 +92,7 @@ export const CartProvider = ({ children }) => {
     );
   };
 
-  // UPDATE QUANTITY MANUALLY
+  // UPDATE QUANTITY
   const updateQuantity = (cartItemId, newQuantity) => {
     const quantity = Number(newQuantity);
 
@@ -119,6 +115,12 @@ export const CartProvider = ({ children }) => {
     );
   };
 
+  // CLEAR CART AFTER VERIFIED PAYMENT
+  const clearCart = () => {
+    setCart([]);
+    localStorage.removeItem("chronosCart");
+  };
+
   // TOTAL PRICE
   const cartTotal = cart.reduce(
     (total, item) =>
@@ -139,6 +141,7 @@ export const CartProvider = ({ children }) => {
         addToCart,
         removeFromCart,
         updateQuantity,
+        clearCart,
         cartTotal,
         cartCount,
       }}
