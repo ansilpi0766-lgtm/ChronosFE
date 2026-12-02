@@ -22,6 +22,7 @@ import Login from "./Pages/Login";
 import Register from "./Pages/Register";
 import Profile from "./Pages/Profile";
 import FAQ from "./Pages/FAQ";
+import PaymentSuccess from "./Pages/PaymentSuccess";
 
 // Main Layout
 const Layout = () => {
@@ -31,10 +32,8 @@ const Layout = () => {
   const skipNextReset = useRef(false);
 
   useEffect(() => {
-    // Disable browser automatic scroll restoration
     window.history.scrollRestoration = "manual";
 
-    // Skip the scroll reset after clearing navigation state
     if (skipNextReset.current) {
       skipNextReset.current = false;
       return;
@@ -43,7 +42,6 @@ const Layout = () => {
     const sectionId =
       location.pathname === "/" ? location.state?.scrollTo : null;
 
-    // If navigating from another page to About or Contact
     if (sectionId) {
       let attempts = 0;
       let animationFrame;
@@ -57,7 +55,6 @@ const Layout = () => {
             block: "start",
           });
 
-          // Clear navigation state so refreshing starts at the top
           skipNextReset.current = true;
 
           navigate("/", {
@@ -84,7 +81,6 @@ const Layout = () => {
       };
     }
 
-    // Normal page navigation or refresh: start at the top
     window.scrollTo({
       top: 0,
       left: 0,
@@ -98,7 +94,6 @@ const Layout = () => {
 
       <Outlet />
 
-      {/* Global Footer */}
       {location.pathname !== "/contact" && <Footer />}
 
       <ToastContainer
@@ -164,6 +159,10 @@ const router = createBrowserRouter([
       {
         path: "faq",
         element: <FAQ />,
+      },
+      {
+        path: "payment-success",
+        element: <PaymentSuccess />,
       },
     ],
   },

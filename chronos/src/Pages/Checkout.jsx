@@ -30,7 +30,7 @@ const Checkout = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const { cart, clearCart } = useCart();
+  const { cart } = useCart();
 
   // Save checkout progress
   useEffect(() => {
@@ -42,6 +42,14 @@ const Checkout = () => {
       sessionStorage.setItem("checkoutShipping", JSON.stringify(shipping));
     }
   }, [shipping]);
+
+  // AED currency formatter
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat("en-AE", {
+      style: "currency",
+      currency: "AED",
+    }).format(Number(price) || 0);
+  };
 
   // --------------------------------
   // START STRIPE CHECKOUT
@@ -79,22 +87,25 @@ const Checkout = () => {
       setIsLoading(true);
       setError("");
 
-      // Send product IDs and quantities.
-      // Backend must calculate prices from MongoDB.
+      // Prepare products for backend
       const products = cart.map((item) => ({
         product: item._id,
         quantity: Number(item.quantity),
+
         size:
           item.selectedVariant?.options?.find(
             (option) => option.name?.toLowerCase() === "size",
           )?.value ||
           item.size ||
           "",
+
         variantSku: item.selectedVariant?.sku || "",
       }));
 
+      // Create Stripe Checkout Session
       const response = await api.post("/payments/create-checkout-session", {
         products,
+
         shippingAddress: [
           shipping.firstName,
           shipping.lastName,
@@ -119,7 +130,14 @@ const Checkout = () => {
       // Redirect to Stripe hosted checkout
       window.location.assign(response.data.url);
     } catch (err) {
-      console.error("Stripe Checkout Error:", err);
+      console.error("========== STRIPE CHECKOUT ERROR ==========");
+
+      console.error("Status:", err.response?.status);
+      console.error("Backend response:", err.response?.data);
+      console.error("Error message:", err.message);
+      console.error("Error code:", err.code);
+
+      console.error("============================================");
 
       setError(
         err.response?.data?.message ||
@@ -142,7 +160,7 @@ const Checkout = () => {
 
     if (payment === "success" && sessionId) {
       // Do not clear cart here.
-      // Clear it only after the backend verifies payment.
+      // Clear only after backend verifies payment.
       navigate(`/payment-success?session_id=${encodeURIComponent(sessionId)}`, {
         replace: true,
       });
@@ -155,7 +173,7 @@ const Checkout = () => {
   }, [navigate]);
 
   // --------------------------------
-  // RESET CHECKOUT
+  // SHIPPING NEXT
   // --------------------------------
   const handleShippingNext = () => {
     if (!shipping) {
@@ -167,6 +185,9 @@ const Checkout = () => {
     setStep(2);
   };
 
+  // --------------------------------
+  // RENDER
+  // --------------------------------
   return (
     <div className="min-h-screen bg-white px-6 py-12">
       <div className="mx-auto w-full max-w-5xl">
@@ -243,6 +264,7 @@ const Checkout = () => {
                   Shipping To:
                 </h2>
 
+                {/* Shipping Address */}
                 {shipping && (
                   <div className="mb-8 text-sm leading-7 text-gray-600">
                     <p>
@@ -270,7 +292,7 @@ const Checkout = () => {
 
                   {cart.map((item) => (
                     <div
-                      key={item.cartItemId}
+                      key={item.cartItemId || item._id}
                       className="flex justify-between gap-4 py-2 text-sm"
                     >
                       <div>
@@ -278,15 +300,23 @@ const Checkout = () => {
 
                         <p className="text-xs text-gray-500">
                           Quantity: {item.quantity}
-                          {item.size ? ` | Size: ${item.size}` : ""}
+                          {item.selectedVariant?.options?.find(
+                            (option) => option.name?.toLowerCase() === "size",
+                          )?.value || item.size
+                            ? ` | Size: ${
+                                item.selectedVariant?.options?.find(
+                                  (option) =>
+                                    option.name?.toLowerCase() === "size",
+                                )?.value || item.size
+                              }`
+                            : ""}
                         </p>
                       </div>
 
                       <p className="whitespace-nowrap text-gray-700">
-                        ₹
-                        {(
-                          Number(item.price) * Number(item.quantity)
-                        ).toLocaleString("en-IN")}
+                        {formatPrice(
+                          Number(item.price) * Number(item.quantity),
+                        )}
                       </p>
                     </div>
                   ))}
