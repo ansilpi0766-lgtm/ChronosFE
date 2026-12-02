@@ -8,7 +8,7 @@ import PaymentForm from "../Components/Components/PaymentForm";
 import OrderSummery from "../Components/Components/OrderSummery";
 
 import { useCart } from "../Context/CartContext";
-import api from "../Services/api";
+import { api } from "../Services/api";
 
 const Checkout = () => {
   const navigate = useNavigate();
