@@ -16,14 +16,18 @@ const ProductGrid = ({
 
   if (loading) {
     return (
-      <p className="py-16 text-center text-sm text-gray-400">
-        Loading products...
-      </p>
+      <div className="flex min-h-[250px] items-center justify-center px-4">
+        <p className="text-sm text-gray-400">Loading products...</p>
+      </div>
     );
   }
 
   if (error) {
-    return <p className="py-16 text-center text-sm text-red-500">{error}</p>;
+    return (
+      <div className="flex min-h-[250px] items-center justify-center px-4">
+        <p className="text-center text-sm text-red-500">{error}</p>
+      </div>
+    );
   }
 
   const missingDataMessage =
@@ -36,26 +40,30 @@ const ProductGrid = ({
           : "";
 
   return (
-    <div className="min-w-0 flex-1">
-      <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3">
-        <p className="text-xs text-gray-500">
+    <div className="min-w-0 w-full flex-1">
+      {/* PRODUCT COUNT */}
+      <div className="flex items-center justify-between border-b border-gray-100 px-3 sm:px-5 py-3 sm:py-4">
+        <p className="text-[10px] sm:text-xs text-gray-500">
           {products.length} products found
         </p>
       </div>
 
+      {/* PRODUCT GRID */}
       {products.length > 0 ? (
         <>
-          <div className="grid grid-cols-2 gap-x-5 gap-y-8 p-5">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 md:gap-6 p-3 sm:p-4 md:p-5">
             {products.slice(0, visibleCount).map((product) => (
               <ProductCard key={product._id || product.id} product={product} />
             ))}
           </div>
 
+          {/* LOAD MORE */}
           {visibleCount < products.length && (
-            <div className="flex justify-center py-8">
+            <div className="flex justify-center px-4 py-6 sm:py-8">
               <button
+                type="button"
                 onClick={() => setVisibleCount((previous) => previous + 4)}
-                className="bg-[#f2c035] px-8 py-3 text-[10px] transition hover:bg-black hover:text-white"
+                className="w-full max-w-[200px] bg-[#f2c035] px-6 sm:px-8 py-3 text-[10px] sm:text-xs font-semibold tracking-wide transition hover:bg-black hover:text-white"
               >
                 LOAD MORE
               </button>
@@ -63,11 +71,16 @@ const ProductGrid = ({
           )}
         </>
       ) : (
-        <div className="px-5 py-16 text-center">
-          <p className="text-sm text-gray-500">No products found.</p>
+        /* EMPTY STATE */
+        <div className="flex min-h-[250px] flex-col items-center justify-center px-4 sm:px-5 py-12 sm:py-16 text-center">
+          <p className="text-sm sm:text-base text-gray-500">
+            No products found.
+          </p>
 
           {missingDataMessage && (
-            <p className="mt-3 text-xs text-gray-400">{missingDataMessage}</p>
+            <p className="mt-3 max-w-md text-xs sm:text-sm leading-5 text-gray-400">
+              {missingDataMessage}
+            </p>
           )}
         </div>
       )}

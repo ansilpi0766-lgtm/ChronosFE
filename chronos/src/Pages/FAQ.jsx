@@ -36,30 +36,35 @@ const FAQ = () => {
   ];
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#1B0806] px-5 py-12 text-[#FFEDD0] md:px-10">
-      <div className="mx-auto max-w-[750px]">
-        {/* Back to Home */}
+    <main className="relative min-h-screen overflow-hidden bg-[#1B0806] px-4 sm:px-6 md:px-10 py-10 sm:py-14 md:py-16 text-[#FFEDD0]">
+      <div className="mx-auto w-full max-w-[750px]">
+        {/* BACK TO HOME */}
         <Link
           to="/"
-          className="mb-10 inline-flex items-center gap-3 text-xs text-[#B9A394] transition hover:text-[#FFEDD0]"
+          className="mb-8 sm:mb-10 inline-flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-[#B9A394] transition hover:text-[#FFEDD0]"
         >
-          <FaArrowLeft size={14} />
+          <FaArrowLeft size={13} />
           Back to Home
         </Link>
 
-        {/* Heading */}
-        <div className="mb-10">
-          <p className="mb-4 text-[10px] tracking-[4px] text-[#A68B79]">
+        {/* HEADING */}
+        <div className="mb-7 sm:mb-10">
+          <p className="mb-3 sm:mb-4 text-[9px] sm:text-[10px] tracking-[3px] sm:tracking-[4px] text-[#A68B79]">
             SUPPORT
           </p>
 
-          <h1 className="text-2xl font-semibold leading-tight text-[#FFEDD0] md:text-4xl">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold leading-tight text-[#FFEDD0]">
             Frequently Asked Questions
           </h1>
+
+          <p className="mt-3 max-w-xl text-xs sm:text-sm leading-6 text-[#B9A394]">
+            Find answers to common questions about CHRONOS products, delivery,
+            and customer support.
+          </p>
         </div>
 
-        {/* FAQ Accordion */}
-        <div className="rounded-[18px] border border-[#54201B]/70 bg-[#2A100D] px-5 py-5 md:px-8 md:py-7">
+        {/* FAQ ACCORDION */}
+        <div className="rounded-xl sm:rounded-[18px] border border-[#54201B]/70 bg-[#2A100D] px-4 sm:px-6 md:px-8 py-3 sm:py-5 md:py-7">
           {faqs.map((faq, index) => {
             const isOpen = openIndex === index;
 
@@ -71,23 +76,25 @@ const FAQ = () => {
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? null : index)}
-                  className="flex w-full items-center justify-between gap-5 py-5 text-left"
+                  className="flex w-full items-center justify-between gap-3 sm:gap-5 py-4 sm:py-5 text-left"
                   aria-expanded={isOpen}
+                  aria-controls={`faq-answer-${index}`}
                 >
-                  <span className="text-sm font-semibold text-[#FFEDD0] md:text-base">
+                  <span className="min-w-0 text-xs sm:text-sm md:text-base font-semibold leading-6 text-[#FFEDD0]">
                     {faq.question}
                   </span>
 
-                  {isOpen ? (
-                    <FaMinus size={14} className="shrink-0 text-[#CDB49E]" />
-                  ) : (
-                    <FaPlus size={14} className="shrink-0 text-[#CDB49E]" />
-                  )}
+                  <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full border border-[#80665A]/50 text-[#CDB49E]">
+                    {isOpen ? <FaMinus size={11} /> : <FaPlus size={11} />}
+                  </span>
                 </button>
 
                 {isOpen && (
-                  <div className="pb-5 pr-8">
-                    <p className="max-w-[650px] text-xs leading-6 text-[#B9A394] md:text-sm">
+                  <div
+                    id={`faq-answer-${index}`}
+                    className="pb-4 sm:pb-5 pr-2 sm:pr-8"
+                  >
+                    <p className="max-w-[650px] text-[11px] sm:text-xs md:text-sm leading-6 text-[#B9A394]">
                       {faq.answer}
                     </p>
                   </div>
@@ -97,8 +104,8 @@ const FAQ = () => {
           })}
         </div>
 
-        {/* Bottom Links */}
-        <div className="mt-9 flex flex-wrap items-center gap-6 text-[9px] tracking-[2px] text-[#80665A]">
+        {/* BOTTOM LINKS */}
+        <div className="mt-7 sm:mt-9 flex flex-wrap items-center gap-x-5 sm:gap-x-6 gap-y-3 text-[8px] sm:text-[9px] tracking-[1.5px] sm:tracking-[2px] text-[#80665A]">
           <Link to="/privacy" className="transition hover:text-[#FFEDD0]">
             PRIVACY POLICY
           </Link>
@@ -109,26 +116,28 @@ const FAQ = () => {
         </div>
       </div>
 
-      {/* Floating Instagram */}
+      {/* FLOATING INSTAGRAM */}
       <a
         href="https://www.instagram.com/"
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
         aria-label="Instagram"
-        className="fixed right-0 top-[75%] z-50 flex h-[45px] w-[45px] items-center justify-center rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-orange-500 text-white shadow-lg transition hover:scale-110"
+        className="fixed right-2 sm:right-0 top-[70%] sm:top-[75%] z-50 flex h-9 w-9 sm:h-[45px] sm:w-[45px] items-center justify-center rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-orange-500 text-white shadow-lg transition hover:scale-110"
       >
-        <FaInstagram size={22} />
+        <FaInstagram size={19} className="sm:hidden" />
+        <FaInstagram size={22} className="hidden sm:block" />
       </a>
 
-      {/* Floating WhatsApp */}
+      {/* FLOATING WHATSAPP */}
       <a
         href="https://www.whatsapp.com/"
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
         aria-label="WhatsApp"
-        className="fixed right-0 top-[84%] z-50 flex h-[45px] w-[45px] items-center justify-center rounded-full bg-[#16D66A] text-white shadow-lg transition hover:scale-110"
+        className="fixed right-2 sm:right-0 top-[79%] sm:top-[84%] z-50 flex h-9 w-9 sm:h-[45px] sm:w-[45px] items-center justify-center rounded-full bg-[#16D66A] text-white shadow-lg transition hover:scale-110"
       >
-        <FaWhatsapp size={23} />
+        <FaWhatsapp size={20} className="sm:hidden" />
+        <FaWhatsapp size={23} className="hidden sm:block" />
       </a>
     </main>
   );

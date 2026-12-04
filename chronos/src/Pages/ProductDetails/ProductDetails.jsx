@@ -19,19 +19,18 @@ import {
 
 const API_URL = "https://chronosbe.onrender.com/api/v1";
 
-// GET IMAGE URL
+// IMAGE URL
 const getImageUrl = (image) => {
   if (typeof image === "string") return image;
   return image?.url || image?.secure_url || "";
 };
 
-// NORMALIZE OPTION NAME
+// NORMALIZE OPTIONS
 const normalizeOptionName = (name) =>
   String(name || "")
     .trim()
     .toLowerCase();
 
-// NORMALIZE OPTION VALUE
 const normalizeOptionValue = (value) =>
   String(value ?? "")
     .trim()
@@ -39,7 +38,7 @@ const normalizeOptionValue = (value) =>
     .trim()
     .toLowerCase();
 
-// GET STOCK VALUE
+// STOCK
 const getStockValue = (item) => {
   const value =
     item?.stock ??
@@ -49,11 +48,10 @@ const getStockValue = (item) => {
     0;
 
   const parsed = Number(value);
-
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 };
 
-// PARSE PRODUCT SIZES
+// PRODUCT SIZES
 const parseProductSizes = (size) => {
   if (!size) return [];
 
@@ -104,12 +102,11 @@ const ProductDetails = () => {
 
   const productName = product?.name || product?.productName || "Product";
 
-  // PRODUCT VARIANTS
+  // VARIANTS
   const variants = Array.isArray(product?.variants) ? product.variants : [];
 
   const hasVariants = variants.length > 0;
 
-  // OPTION TYPE CHECKS
   const isColorOption = (name) =>
     ["color", "colour", "colors", "colours"].includes(
       normalizeOptionName(name),
@@ -118,7 +115,7 @@ const ProductDetails = () => {
   const isSizeOption = (name) =>
     ["size", "sizes", "shoe size"].includes(normalizeOptionName(name));
 
-  // BASE PRODUCT IMAGES
+  // BASE IMAGES
   const baseProductImages = useMemo(() => {
     if (!product) return [];
 
@@ -137,7 +134,7 @@ const ProductDetails = () => {
     return [...new Set(variant.images.map(getImageUrl).filter(Boolean))];
   };
 
-  // GET OPTION VALUE FROM VARIANT
+  // GET OPTION VALUE
   const getVariantOptionValue = (variant, optionName) => {
     const option = (variant?.options || []).find(
       (item) =>
@@ -154,7 +151,6 @@ const ProductDetails = () => {
     variants.forEach((variant) => {
       (variant.options || []).forEach((option) => {
         const name = String(option.name || "").trim();
-
         const value = String(option.value || "")
           .trim()
           .replace(/,+$/, "")
@@ -171,18 +167,15 @@ const ProductDetails = () => {
           };
         }
 
-        const alreadyExists = groups[key].values.some(
+        const exists = groups[key].values.some(
           (existing) =>
             normalizeOptionValue(existing) === normalizeOptionValue(value),
         );
 
-        if (!alreadyExists) {
-          groups[key].values.push(value);
-        }
+        if (!exists) groups[key].values.push(value);
       });
     });
 
-    // SORT SHOE SIZES NUMERICALLY
     Object.values(groups).forEach((group) => {
       if (isSizeOption(group.name)) {
         group.values.sort((a, b) => {
@@ -244,15 +237,11 @@ const ProductDetails = () => {
       : 0
     : getStockValue(product);
 
-  // NORMAL SIZES
   const availableSizes = parseProductSizes(product?.size);
-
   const requiresSize = !hasVariants && availableSizes.length > 0;
 
-  // SELECTED VARIANT IMAGES
   const variantImages = getVariantImages(selectedVariant);
 
-  // ALL PRODUCT IMAGES
   const productImages = [...new Set([...baseProductImages, ...variantImages])];
 
   // COLOR IMAGE
@@ -267,7 +256,7 @@ const ProductDetails = () => {
     return getVariantImages(matchingVariant)[0] || baseProductImages[0] || "";
   };
 
-  // PRICE FORMAT
+  // AED PRICE FORMAT
   const formatPrice = (price) => {
     if (price === undefined || price === null || price === "") {
       return "Price unavailable";
@@ -277,7 +266,7 @@ const ProductDetails = () => {
       return price;
     }
 
-    return `₹${Number(price).toLocaleString("en-IN")}`;
+    return `AED ${Number(price).toLocaleString("en-AE")}`;
   };
 
   // FETCH PRODUCT
@@ -310,20 +299,17 @@ const ProductDetails = () => {
 
         if (cancelled) return;
 
-        console.log("PRODUCT API RESPONSE:", fetchedProduct);
-
         setProduct(fetchedProduct);
 
         const fetchedVariants = Array.isArray(fetchedProduct.variants)
           ? fetchedProduct.variants
           : [];
 
-        // FIRST AVAILABLE VARIANT
         const firstVariant =
           fetchedVariants.find((variant) => getStockValue(variant) > 0) ||
           fetchedVariants[0];
 
-        // INITIAL VARIANT OPTIONS
+        // INITIAL OPTIONS
         if (firstVariant) {
           const initialOptions = {};
 
@@ -381,9 +367,7 @@ const ProductDetails = () => {
             )
             .slice(0, 3);
 
-          if (!cancelled) {
-            setRelatedProducts(related);
-          }
+          if (!cancelled) setRelatedProducts(related);
         } catch (relatedError) {
           console.error("Related products error:", relatedError);
         }
@@ -398,9 +382,7 @@ const ProductDetails = () => {
           );
         }
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     };
 
@@ -411,24 +393,19 @@ const ProductDetails = () => {
     };
   }, [id]);
 
-  // HANDLE OPTION SELECTION
+  // OPTION SELECTION
   const handleOptionChange = (groupName, value) => {
     const changedKey = normalizeOptionName(groupName);
     const normalizedValue = normalizeOptionValue(value);
 
-    console.log("OPTION CLICKED:", groupName, value);
-
-    // FIND IN-STOCK VARIANTS MATCHING CLICKED OPTION
-    const matchingVariants = variants.filter((variant) => {
-      return (
+    const matchingVariants = variants.filter(
+      (variant) =>
         getVariantOptionValue(variant, groupName) === normalizedValue &&
-        getStockValue(variant) > 0
-      );
-    });
+        getStockValue(variant) > 0,
+    );
 
     if (!matchingVariants.length) return;
 
-    // KEEP OTHER SELECTED OPTIONS WHEN POSSIBLE
     const compatibleVariants = matchingVariants.filter((variant) =>
       optionGroups.every((group) => {
         const key = normalizeOptionName(group.name);
@@ -446,7 +423,6 @@ const ProductDetails = () => {
       }),
     );
 
-    // FALL BACK TO AN AVAILABLE COMBINATION
     const candidates =
       compatibleVariants.length > 0 ? compatibleVariants : matchingVariants;
 
@@ -454,7 +430,6 @@ const ProductDetails = () => {
 
     if (!nextVariant) return;
 
-    // UPDATE ALL OPTIONS
     const nextOptions = {};
 
     (nextVariant.options || []).forEach((option) => {
@@ -472,9 +447,6 @@ const ProductDetails = () => {
       nextOptions.__sku = nextVariant.sku;
     }
 
-    console.log("NEW OPTIONS:", nextOptions);
-    console.log("NEW VARIANT:", nextVariant);
-
     setSelectedOptions(nextOptions);
     setQuantity(1);
     setCartMessage("");
@@ -491,16 +463,16 @@ const ProductDetails = () => {
     }
   }, [selectedVariant]);
 
-  // CHECK OPTION AVAILABILITY
+  // OPTION AVAILABILITY
   const isOptionAvailable = (group, value) => {
     return variants.some((variant) => {
       const matchesValue =
         getVariantOptionValue(variant, group.name) ===
         normalizeOptionValue(value);
 
-      if (!matchesValue) return false;
-
-      if (getStockValue(variant) <= 0) return false;
+      if (!matchesValue || getStockValue(variant) <= 0) {
+        return false;
+      }
 
       return optionGroups.every((otherGroup) => {
         const currentKey = normalizeOptionName(group.name);
@@ -563,15 +535,10 @@ const ProductDetails = () => {
 
     return {
       ...product,
-
       name: productName,
-
       image: selectedImage || variantImages[0] || baseProductImages[0] || "",
-
       images: productImages,
-
       price: Number(product.price),
-
       size: hasVariants ? variantSize : selectedSize,
 
       selectedVariant: selectedVariant
@@ -584,7 +551,6 @@ const ProductDetails = () => {
         : null,
 
       sku: selectedVariant?.sku || "",
-
       variantOptions: selectedVariant?.options || [],
     };
   };
@@ -644,7 +610,7 @@ const ProductDetails = () => {
   // LOADING
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-[70vh] flex items-center justify-center px-4">
         <p className="text-sm text-gray-500">Loading product details...</p>
       </div>
     );
@@ -653,12 +619,12 @@ const ProductDetails = () => {
   // ERROR
   if (error || !product) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 px-5 text-center">
         <p className="text-sm text-gray-500">{error || "Product not found"}</p>
 
         <Link
           to="/Collection"
-          className="bg-[#421713] text-white px-6 py-3 text-sm"
+          className="bg-[#421713] text-white px-6 py-3 text-xs sm:text-sm hover:bg-[#f2c035] hover:text-black transition"
         >
           BACK TO COLLECTION
         </Link>
@@ -669,39 +635,53 @@ const ProductDetails = () => {
   return (
     <div className="bg-white text-[#421713] min-h-screen">
       {/* BREADCRUMB */}
-      <div className="max-w-[1400px] mx-auto px-6 md:px-10 pt-7">
-        <p className="text-xs md:text-sm text-gray-500">
-          <Link to="/">Home</Link>
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 pt-5 sm:pt-7">
+        <div className="flex flex-wrap items-center gap-y-1 text-[10px] sm:text-xs md:text-sm text-gray-500">
+          <Link to="/" className="hover:text-[#c49a25]">
+            Home
+          </Link>
+
           <span className="mx-2">›</span>
-          <Link to="/Collection">Collections</Link>
+
+          <Link to="/Collection" className="hover:text-[#c49a25]">
+            Collections
+          </Link>
+
           <span className="mx-2">›</span>
+
           <span>{product.category || "Products"}</span>
+
           <span className="mx-2">›</span>
-          <span className="text-[#421713]">{productName}</span>
-        </p>
+
+          <span className="text-[#421713] truncate max-w-[140px] sm:max-w-none">
+            {productName}
+          </span>
+        </div>
       </div>
 
       {/* PRODUCT DETAILS */}
-      <section className="max-w-[1400px] mx-auto px-6 md:px-10 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 py-6 sm:py-8 md:py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-7 sm:gap-9 lg:gap-12">
           {/* IMAGE GALLERY */}
-          <div className="flex flex-col-reverse md:flex-row gap-3">
-            {/* LEFT THUMBNAILS */}
-            <div className="flex md:flex-col gap-3 w-full md:w-[76px] shrink-0 overflow-x-auto md:overflow-y-auto md:overflow-x-hidden md:max-h-[600px] pr-1">
+          <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 min-w-0">
+            {/* THUMBNAILS */}
+            <div className="flex sm:flex-col gap-2 sm:gap-3 w-full sm:w-[68px] md:w-[76px] shrink-0 overflow-x-auto sm:overflow-y-auto sm:overflow-x-hidden sm:max-h-[600px] pb-1 sm:pb-0 sm:pr-1">
               {productImages.map((image, index) => (
                 <button
                   key={`${image}-${index}`}
                   type="button"
                   onClick={() => setSelectedImage(image)}
-                  className={`w-[64px] h-[64px] md:w-full md:h-auto md:aspect-square min-w-[64px] border p-1 transition ${
+                  className={`w-[58px] h-[58px] sm:w-full sm:h-auto sm:aspect-square shrink-0 border p-1 transition ${
                     selectedImage === image
                       ? "border-[#421713] border-2"
                       : "border-gray-200 hover:border-gray-400"
                   }`}
+                  aria-label={`View product image ${index + 1}`}
                 >
                   <img
                     src={image}
                     alt={`${productName} view ${index + 1}`}
+                    loading="lazy"
                     className="w-full h-full object-contain"
                   />
                 </button>
@@ -718,7 +698,7 @@ const ProductDetails = () => {
                 <img
                   src={selectedImage}
                   alt={productName}
-                  className="w-full h-full object-contain p-4 md:p-6"
+                  className="w-full h-full object-contain p-3 sm:p-5 md:p-7"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-sm text-gray-400">
@@ -729,12 +709,12 @@ const ProductDetails = () => {
               {/* WISHLIST */}
               <button
                 onClick={() => setIsFavorite(!isFavorite)}
-                className="absolute top-4 right-4"
+                className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 bg-white/80 hover:bg-white transition"
                 aria-label="Add to wishlist"
                 type="button"
               >
                 <Heart
-                  size={22}
+                  size={20}
                   strokeWidth={1}
                   className={
                     isFavorite ? "fill-red-500 text-red-500" : "text-[#421713]"
@@ -745,11 +725,11 @@ const ProductDetails = () => {
           </div>
 
           {/* PRODUCT INFORMATION */}
-          <div className="flex flex-col justify-center">
+          <div className="flex flex-col justify-center min-w-0">
             {/* STOCK STATUS */}
             <div>
               <span
-                className={`text-white text-xs px-3 py-2 ${
+                className={`inline-block text-white text-[10px] sm:text-xs px-3 py-2 ${
                   stock > 0 ? "bg-green-700" : "bg-red-600"
                 }`}
               >
@@ -758,22 +738,22 @@ const ProductDetails = () => {
             </div>
 
             {/* BRAND */}
-            <p className="text-xs md:text-sm tracking-[2px] text-gray-400 mt-5 uppercase">
+            <p className="text-[10px] sm:text-xs md:text-sm tracking-[2px] text-gray-400 mt-4 sm:mt-5 uppercase">
               {product.brand || "CHRONOS COLLECTION"}
             </p>
 
             {/* PRODUCT NAME */}
-            <h1 className="text-xl md:text-2xl font-semibold tracking-[1px] mt-3 uppercase leading-tight">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-semibold tracking-wide mt-2 sm:mt-3 uppercase leading-tight break-words">
               {productName}
             </h1>
 
             {/* RATING */}
-            <div className="flex items-center gap-3 mt-4">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-3 sm:mt-4">
               <div className="flex text-[#a18a55]">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <Star
                     key={star}
-                    size={16}
+                    size={15}
                     fill={
                       star <= Math.round(product.rating || 0)
                         ? "#a18a55"
@@ -784,27 +764,27 @@ const ProductDetails = () => {
                 ))}
               </div>
 
-              <span className="text-xs md:text-sm text-gray-500">
+              <span className="text-[10px] sm:text-xs md:text-sm text-gray-500">
                 {product.rating || 0} ({product.totalReviews || 0} reviews)
               </span>
             </div>
 
             {/* PRICE */}
-            <div className="mt-5">
-              <span className="text-xl md:text-2xl font-medium">
+            <div className="mt-4 sm:mt-5">
+              <span className="text-xl sm:text-2xl font-medium">
                 {formatPrice(product.price)}
               </span>
             </div>
 
             {/* DESCRIPTION */}
-            <p className="text-sm md:text-base text-gray-600 mt-4 leading-7">
+            <p className="text-xs sm:text-sm md:text-base text-gray-600 mt-3 sm:mt-4 leading-6 sm:leading-7">
               {product.description ||
                 "Discover timeless design and exceptional craftsmanship with this CHRONOS collection piece."}
             </p>
 
             {/* VARIANT OPTIONS */}
             {hasVariants && optionGroups.length > 0 && (
-              <div className="mt-6 space-y-6">
+              <div className="mt-5 sm:mt-6 space-y-5 sm:space-y-6">
                 {optionGroups.map((group) => {
                   const selectedValue =
                     selectedOptions[normalizeOptionName(group.name)];
@@ -813,17 +793,15 @@ const ProductDetails = () => {
 
                   return (
                     <div key={normalizeOptionName(group.name)}>
-                      {/* OPTION HEADING */}
-                      {/* Removed the extra selected value on the right */}
                       <div className="mb-3">
-                        <p className="text-sm font-semibold tracking-widest uppercase">
+                        <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase">
                           Select {group.name}
                         </p>
                       </div>
 
                       {/* COLOR OPTIONS */}
                       {colorOption ? (
-                        <div className="flex flex-wrap gap-3">
+                        <div className="flex flex-wrap gap-2 sm:gap-3">
                           {group.values.map((value) => {
                             const colorImage = getColorImage(value, group.name);
 
@@ -841,7 +819,7 @@ const ProductDetails = () => {
                                 onClick={() =>
                                   handleOptionChange(group.name, value)
                                 }
-                                className={`flex items-center gap-2 border p-2 pr-4 transition ${
+                                className={`flex items-center gap-2 border p-2 pr-3 sm:pr-4 transition ${
                                   isSelected
                                     ? "border-[#421713] text-[#421713]"
                                     : "border-gray-300 text-gray-500 hover:border-[#421713]"
@@ -851,11 +829,11 @@ const ProductDetails = () => {
                                   <img
                                     src={colorImage}
                                     alt={value}
-                                    className="w-10 h-10 object-cover"
+                                    className="w-8 h-8 sm:w-10 sm:h-10 object-cover"
                                   />
                                 )}
 
-                                <span className="text-xs md:text-sm">
+                                <span className="text-[10px] sm:text-xs md:text-sm">
                                   {value}
                                 </span>
                               </button>
@@ -880,7 +858,7 @@ const ProductDetails = () => {
                                 onClick={() =>
                                   handleOptionChange(group.name, value)
                                 }
-                                className={`min-w-[45px] h-[42px] px-4 border text-sm transition ${
+                                className={`min-w-[42px] sm:min-w-[45px] h-10 sm:h-[42px] px-3 sm:px-4 border text-xs sm:text-sm transition ${
                                   isSelected
                                     ? "bg-[#421713] text-white border-[#421713]"
                                     : "border-gray-300 text-[#421713] hover:border-[#421713]"
@@ -898,10 +876,10 @@ const ProductDetails = () => {
               </div>
             )}
 
-            {/* NORMAL PRODUCT SIZE OPTIONS */}
+            {/* NORMAL SIZE OPTIONS */}
             {!hasVariants && requiresSize && (
-              <div className="mt-6">
-                <p className="text-sm font-semibold tracking-widest mb-3">
+              <div className="mt-5 sm:mt-6">
+                <p className="text-xs sm:text-sm font-semibold tracking-widest mb-3">
                   SELECT SIZE
                 </p>
 
@@ -914,7 +892,7 @@ const ProductDetails = () => {
                         setSelectedSize(size);
                         setCartMessage("");
                       }}
-                      className={`min-w-[45px] h-[42px] px-4 border text-sm transition ${
+                      className={`min-w-[42px] sm:min-w-[45px] h-10 sm:h-[42px] px-3 sm:px-4 border text-xs sm:text-sm transition ${
                         selectedSize === size
                           ? "bg-[#421713] text-white border-[#421713]"
                           : "border-gray-300 text-[#421713] hover:border-[#421713]"
@@ -927,21 +905,21 @@ const ProductDetails = () => {
               </div>
             )}
 
-            {/* QUANTITY AND CART */}
-            <div className="flex flex-wrap items-center gap-3 mt-6">
+            {/* QUANTITY AND PURCHASE BUTTONS */}
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] sm:flex items-center gap-2 sm:gap-3 mt-6">
               {/* QUANTITY */}
-              <div className="flex items-center border border-gray-200">
+              <div className="flex items-center border border-gray-200 shrink-0">
                 <button
                   type="button"
                   onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
                   disabled={quantity <= 1}
-                  className="px-3 py-3 disabled:opacity-30"
+                  className="px-2.5 sm:px-3 py-3 disabled:opacity-30 hover:bg-gray-100 transition"
                   aria-label="Decrease quantity"
                 >
-                  <Minus size={15} />
+                  <Minus size={14} />
                 </button>
 
-                <span className="text-sm px-3 min-w-[35px] text-center">
+                <span className="text-xs sm:text-sm px-2 min-w-[30px] text-center">
                   {quantity}
                 </span>
 
@@ -951,10 +929,10 @@ const ProductDetails = () => {
                     setQuantity((prev) => Math.min(stock, prev + 1))
                   }
                   disabled={quantity >= stock}
-                  className="px-3 py-3 disabled:opacity-30"
+                  className="px-2.5 sm:px-3 py-3 disabled:opacity-30 hover:bg-gray-100 transition"
                   aria-label="Increase quantity"
                 >
-                  <Plus size={15} />
+                  <Plus size={14} />
                 </button>
               </div>
 
@@ -963,7 +941,7 @@ const ProductDetails = () => {
                 type="button"
                 onClick={handleBuyNow}
                 disabled={stock <= 0}
-                className="flex-1 min-w-[110px] bg-[#f2c035] text-black py-3 text-sm font-semibold hover:bg-[#421713] hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-w-0 bg-[#f2c035] text-black py-3 px-2 sm:px-5 text-[10px] sm:text-xs md:text-sm font-semibold tracking-wide hover:bg-[#421713] hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 BUY NOW
               </button>
@@ -973,18 +951,18 @@ const ProductDetails = () => {
                 type="button"
                 onClick={handleAddToCart}
                 disabled={stock <= 0}
-                className="border border-gray-200 p-3 hover:bg-[#f2c035] transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="border border-gray-200 p-3 hover:bg-[#f2c035] transition disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                 aria-label="Add to cart"
                 title="Add to cart"
               >
-                <ShoppingBag size={18} />
+                <ShoppingBag size={17} />
               </button>
             </div>
 
             {/* CART MESSAGE */}
             {cartMessage && (
               <div
-                className={`flex items-center justify-between gap-3 mt-4 border px-4 py-3 ${
+                className={`flex flex-wrap items-center justify-between gap-2 mt-4 border px-3 sm:px-4 py-3 ${
                   cartMessage.includes("Please select") ||
                   cartMessage.includes("out of stock") ||
                   cartMessage.includes("Only ") ||
@@ -1003,8 +981,10 @@ const ProductDetails = () => {
                       : "text-green-700"
                   }`}
                 >
-                  <Check size={16} />
-                  <p className="text-xs md:text-sm">{cartMessage}</p>
+                  <Check size={15} className="shrink-0" />
+                  <p className="text-[10px] sm:text-xs md:text-sm">
+                    {cartMessage}
+                  </p>
                 </div>
 
                 {!(
@@ -1015,7 +995,7 @@ const ProductDetails = () => {
                 ) && (
                   <Link
                     to="/cart"
-                    className="text-xs font-semibold underline text-green-800"
+                    className="text-[10px] sm:text-xs font-semibold underline text-green-800"
                   >
                     VIEW CART
                   </Link>
@@ -1024,24 +1004,24 @@ const ProductDetails = () => {
             )}
 
             {/* PRODUCT BENEFITS */}
-            <div className="grid grid-cols-3 border-t border-gray-200 mt-7 pt-5">
+            <div className="grid grid-cols-3 border-t border-gray-200 mt-6 sm:mt-7 pt-5 gap-2">
               <div className="flex flex-col items-center text-center gap-2">
-                <ShieldCheck size={19} />
-                <p className="text-[10px] md:text-xs tracking-wide text-gray-500">
+                <ShieldCheck size={18} />
+                <p className="text-[8px] sm:text-[10px] tracking-wide text-gray-500 leading-4">
                   AUTHENTICITY GUARANTEED
                 </p>
               </div>
 
               <div className="flex flex-col items-center text-center gap-2">
-                <Truck size={19} />
-                <p className="text-[10px] md:text-xs tracking-wide text-gray-500">
+                <Truck size={18} />
+                <p className="text-[8px] sm:text-[10px] tracking-wide text-gray-500 leading-4">
                   FREE SHIPPING
                 </p>
               </div>
 
               <div className="flex flex-col items-center text-center gap-2">
-                <RefreshCcw size={19} />
-                <p className="text-[10px] md:text-xs tracking-wide text-gray-500">
+                <RefreshCcw size={18} />
+                <p className="text-[8px] sm:text-[10px] tracking-wide text-gray-500 leading-4">
                   30-DAY RETURNS
                 </p>
               </div>
@@ -1051,20 +1031,22 @@ const ProductDetails = () => {
       </section>
 
       {/* RELATED PRODUCTS */}
-      <section className="max-w-[1400px] mx-auto px-6 md:px-10 mt-12 mb-16">
-        <div className="flex items-center justify-between mb-7">
-          <h2 className="text-xl md:text-2xl font-serif">You May Also Like</h2>
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 mt-8 sm:mt-12 mb-12 sm:mb-16">
+        <div className="flex items-center justify-between gap-3 mb-5 sm:mb-7">
+          <h2 className="text-lg sm:text-xl md:text-2xl font-serif">
+            You May Also Like
+          </h2>
 
           <Link
             to="/Collection"
-            className="flex items-center gap-2 text-xs md:text-sm hover:text-[#c49a25]"
+            className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-xs md:text-sm hover:text-[#c49a25] whitespace-nowrap"
           >
             View All
-            <ArrowRight size={17} />
+            <ArrowRight size={15} />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
           {relatedProducts.map((item) => {
             const itemName = item.name || item.productName;
 
@@ -1079,14 +1061,15 @@ const ProductDetails = () => {
               <Link
                 to={`/product/${item._id}`}
                 key={item._id}
-                className="group"
+                className="group min-w-0"
               >
                 <div className="relative aspect-square border border-gray-100 overflow-hidden bg-white">
                   {itemImage ? (
                     <img
                       src={itemImage}
                       alt={itemName}
-                      className="w-full h-full object-contain p-5 group-hover:scale-105 transition duration-500"
+                      loading="lazy"
+                      className="w-full h-full object-contain p-3 sm:p-5 group-hover:scale-105 transition duration-500"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
@@ -1094,17 +1077,17 @@ const ProductDetails = () => {
                     </div>
                   )}
 
-                  <span className="absolute top-3 left-3 bg-[#421713] text-white text-[10px] px-2 py-1">
+                  <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-[#421713] text-white text-[8px] sm:text-[10px] px-2 py-1">
                     CHRONOS
                   </span>
                 </div>
 
-                <div className="text-center pt-4">
-                  <h3 className="text-xs md:text-sm font-medium uppercase">
+                <div className="text-center pt-3 sm:pt-4">
+                  <h3 className="text-[10px] sm:text-xs md:text-sm font-medium uppercase line-clamp-2">
                     {itemName}
                   </h3>
 
-                  <p className="text-xs md:text-sm text-gray-500 mt-2">
+                  <p className="text-[10px] sm:text-xs md:text-sm text-gray-500 mt-2">
                     {formatPrice(item.price)}
                   </p>
                 </div>
@@ -1113,7 +1096,7 @@ const ProductDetails = () => {
           })}
 
           {relatedProducts.length === 0 && (
-            <p className="col-span-full text-center text-sm text-gray-400 py-8">
+            <p className="col-span-full text-center text-xs sm:text-sm text-gray-400 py-8">
               No related products available.
             </p>
           )}
@@ -1121,23 +1104,23 @@ const ProductDetails = () => {
       </section>
 
       {/* SHIPPING BENEFITS */}
-      <section className="max-w-[1400px] mx-auto px-6 md:px-10 pb-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 pb-10 sm:pb-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8">
           {services.map((service, index) => {
             const Icon = service.icon;
 
             return (
               <div
                 key={index}
-                className="flex flex-col items-center text-center gap-3"
+                className="flex flex-col items-center text-center gap-2 sm:gap-3"
               >
-                <Icon size={20} strokeWidth={1.5} />
+                <Icon size={19} strokeWidth={1.5} />
 
-                <h3 className="text-xs md:text-sm font-semibold tracking-wide">
+                <h3 className="text-[9px] sm:text-xs md:text-sm font-semibold tracking-wide">
                   {service.title}
                 </h3>
 
-                <p className="text-xs md:text-sm text-gray-500">
+                <p className="text-[10px] sm:text-xs md:text-sm text-gray-500 leading-5">
                   {service.description}
                 </p>
               </div>

@@ -24,10 +24,14 @@ import Profile from "./Pages/Profile";
 import FAQ from "./Pages/FAQ";
 import PaymentSuccess from "./Pages/PaymentSuccess";
 
+import { useLanguage } from "./Context/LanguageContext";
+
 // Main Layout
 const Layout = () => {
   const location = useLocation();
   const navigate = useNavigate();
+
+  const { isArabic } = useLanguage();
 
   const skipNextReset = useRef(false);
 
@@ -89,7 +93,11 @@ const Layout = () => {
   }, [location.key]);
 
   return (
-    <>
+    <div
+      dir={isArabic ? "rtl" : "ltr"}
+      lang={isArabic ? "ar" : "en"}
+      className="min-h-screen w-full"
+    >
       <Navbar />
 
       <Outlet />
@@ -105,8 +113,9 @@ const Layout = () => {
         pauseOnHover
         draggable
         theme="dark"
+        rtl={isArabic}
       />
-    </>
+    </div>
   );
 };
 

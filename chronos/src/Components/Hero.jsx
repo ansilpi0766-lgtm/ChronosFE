@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import Home from "../assets/Home.jpg";
+import imagebg from "../assets/imagebg.png";
+import { useLanguage } from "../Context/LanguageContext";
 
 const API_URL = "https://chronosbe.onrender.com/api/v1";
 
@@ -13,6 +14,7 @@ const getImageUrl = (image) => {
 
 const Hero = () => {
   const navigate = useNavigate();
+  const { t, isArabic } = useLanguage();
 
   const [heroProduct, setHeroProduct] = useState(null);
   const [productLoading, setProductLoading] = useState(true);
@@ -65,87 +67,67 @@ const Hero = () => {
   const formatPrice = (price) => {
     if (price === undefined || price === null) return "";
 
-    return `₹${Number(price).toLocaleString("en-IN")}`;
+    return `AED ${Number(price).toLocaleString("en-AE")}`;
   };
 
   return (
-    <div className="relative w-full h-screen overflow-hidden">
-      {/* BACKGROUND IMAGE */}
-      <img src={Home} alt="Chronos" className="w-full h-full object-cover" />
+    <section
+      dir="ltr"
+      className="relative w-full h-[100svh] min-h-[560px] md:min-h-[650px] overflow-hidden bg-[#421713]"
+    >
+      {/* BACKGROUND WATCH IMAGE */}
+      <img
+        src={imagebg}
+        alt={t("heroImageAlt")}
+        className="absolute inset-0 w-full h-full object-cover object-[65%_center] sm:object-center"
+      />
 
-      {/* HERO CONTENT */}
-      <div className="absolute left-6 md:left-16 top-1/2 -translate-y-1/2 max-w-2xl">
-        <p className="inline-block rounded-full border border-[#FFEDD0] px-5 py-2 text-sm text-[#FFEDD0] mb-2">
-          Curated Excellence Since 1892
-        </p>
+      {/* BURGUNDY GRADIENT - NEVER CHANGES DIRECTION */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#421713] via-[#421713]/95 via-50% to-[#421713]/10" />
 
-        <h1
-          style={{ fontFamily: "'Playfair Display', serif" }}
-          className="text-4xl md:text-7xl font-semibold leading-tight mb-6"
-        >
-          <span className="text-white">Not just another</span>
-          <br />
-          <span className="text-[#f2c035] italic text-5xl md:text-8xl">
-            luxury store.
-          </span>
-        </h1>
+      {/* DARK IMAGE BLEND */}
+      <div className="absolute inset-0 bg-[#210806]/10" />
 
-        <p className="text-sm md:text-base leading-7 text-white/90 mb-5">
-          Discover an extraordinary collection of luxury timepieces, bespoke
-          <br className="hidden md:block" />
-          accessories, and museum-quality paintings crafted for the discerning
-          <br className="hidden md:block" />
-          collector.
-        </p>
+      {/* HERO CONTENT - ALWAYS LEFT */}
+      <div className="relative z-10 flex items-center justify-start w-full h-full px-6 sm:px-10 md:px-16 lg:px-[7.8%]">
+        <div className="w-full max-w-[550px] mt-[-10px] sm:mt-0 text-left">
+          {/* BRAND NAME */}
+          <p
+            dir="ltr"
+            className="text-[#FFEDD0] text-2xl sm:text-[27px] md:text-[29px] tracking-[2px] mb-4 sm:mb-5 text-left"
+            style={{
+              fontFamily: "'Playfair Display', serif",
+            }}
+          >
+            CHRONOS
+          </p>
 
-        {/* EXPLORE COLLECTION */}
-        <button
-          onClick={() => navigate("/Collection")}
-          className="border border-[#FFEDD0] text-white px-8 py-3 rounded-full text-sm tracking-widest hover:bg-[#FFEDD0] hover:text-black transition duration-300"
-        >
-          Explore Collection
-        </button>
+          {/* MAIN HEADING */}
+          <h1
+            dir="ltr"
+            className="text-white text-[40px] min-[480px]:text-5xl md:text-[54px] lg:text-[58px] xl:text-[62px] leading-[1.35] md:leading-[1.2] tracking-[-1.5px] font-semibold text-left"
+            style={{
+              fontFamily: isArabic
+                ? "Arial, sans-serif"
+                : "'Playfair Display', serif",
+            }}
+          >
+            {t("heroHeadingLine1")}
+            <br />
+            {t("heroHeadingLine2")}
+          </h1>
+
+          {/* EXPLORE BUTTON */}
+          <button
+            type="button"
+            onClick={() => navigate("/Collection")}
+            className="mt-8 sm:mt-10 w-[195px] sm:w-[230px] h-[48px] sm:h-[51px] rounded-full border border-[#875047] bg-[#250907]/80 text-white text-sm font-medium hover:bg-[#FFEDD0] hover:text-[#421713] hover:border-[#FFEDD0] transition-all duration-300"
+          >
+            {t("explore")}
+          </button>
+        </div>
       </div>
-
-      {/* REAL DATABASE PRODUCT */}
-      {!productLoading && heroProduct && (
-        <div
-          onClick={() => navigate(`/product/${heroProduct._id}`)}
-          className="absolute bottom-10 right-5 md:bottom-16 md:right-28 flex flex-col items-center cursor-pointer group"
-        >
-          {/* PRODUCT IMAGE */}
-          <div className="w-36 h-36 md:w-52 md:h-52 border border-white/20 bg-black/20 overflow-hidden">
-            <img
-              src={heroProduct.displayImage}
-              alt={heroProduct.name}
-              className="w-full h-full object-contain p-2 group-hover:scale-110 transition duration-500"
-            />
-          </div>
-
-          {/* BRAND */}
-          <p className="text-[#f2c035] text-xs md:text-sm tracking-wider font-medium mt-3 uppercase">
-            {heroProduct.brand || heroProduct.category || "CHRONOS"}
-          </p>
-
-          {/* REAL PRODUCT NAME */}
-          <p className="text-white text-sm md:text-lg tracking-wider mt-2 text-center">
-            {heroProduct.name || heroProduct.productName}
-          </p>
-
-          {/* REAL PRICE */}
-          <p className="text-white/80 text-sm mt-2">
-            {formatPrice(heroProduct.price)}
-          </p>
-        </div>
-      )}
-
-      {/* NO PRODUCT */}
-      {!productLoading && !heroProduct && (
-        <div className="absolute bottom-16 right-10 text-white text-sm">
-          No products available
-        </div>
-      )}
-    </div>
+    </section>
   );
 };
 

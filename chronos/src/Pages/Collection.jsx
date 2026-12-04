@@ -84,7 +84,7 @@ const Collection = () => {
     setGender(urlGender || "All");
   }, [urlCategory, urlGender]);
 
-  // Fetch all products
+  // Fetch products
   useEffect(() => {
     const fetchProducts = async () => {
       try {
@@ -105,9 +105,6 @@ const Collection = () => {
                 : [];
 
         setProducts(productList);
-
-        console.log("TOTAL PRODUCTS:", productList.length);
-        console.log("PRODUCT DATA:", productList);
       } catch (err) {
         console.error(err);
         setError(err.response?.data?.message || "Unable to load products.");
@@ -139,14 +136,12 @@ const Collection = () => {
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
-    // All Collections means no category restriction
     if (category && category !== "All Collections") {
       result = result.filter((product) =>
         categoryMatches(product.category, category),
       );
     }
 
-    // Gender filter
     if (gender && gender !== "All") {
       result = result.filter((product) => genderMatches(product, gender));
     }
@@ -222,16 +217,15 @@ const Collection = () => {
     return result;
   }, [products, category, gender, collection, maxPrice, search, sort]);
 
-  console.log("SELECTED CATEGORY:", category);
-  console.log("SELECTED GENDER:", gender);
-  console.log("FILTERED PRODUCTS:", filteredProducts.length);
-
   return (
-    <div className="min-h-screen w-full overflow-hidden bg-white text-[#421713]">
+    <div className="min-h-screen w-full overflow-x-hidden bg-white text-[#421713]">
+      {/* Collection Header */}
       <CollectionHeader />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[25%_minmax(0,1fr)]">
-        <aside className="w-full min-w-0 border-r border-gray-200">
+      {/* Responsive Collection Layout */}
+      <div className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[25%_minmax(0,1fr)]">
+        {/* Sidebar */}
+        <aside className="w-full min-w-0 border-b border-gray-200 lg:border-b-0 lg:border-r">
           <CollectionSidebar
             activeCollection={collection}
             onCollectionChange={setCollection}
@@ -240,23 +234,30 @@ const Collection = () => {
           />
         </aside>
 
+        {/* Products Section */}
         <main className="w-full min-w-0">
-          <CollectionFilters
-            activeCategory={category}
-            activeGender={gender}
-            onCategoryChange={handleCategoryChange}
-            onGenderChange={handleGenderChange}
-            onSearch={setSearch}
-            onSortChange={setSort}
-          />
+          {/* Filters */}
+          <div className="w-full min-w-0">
+            <CollectionFilters
+              activeCategory={category}
+              activeGender={gender}
+              onCategoryChange={handleCategoryChange}
+              onGenderChange={handleGenderChange}
+              onSearch={setSearch}
+              onSortChange={setSort}
+            />
+          </div>
 
-          <ProductGrid
-            products={filteredProducts}
-            loading={loading}
-            error={error}
-            activeGender={gender}
-            activeCollection={collection}
-          />
+          {/* Product Grid */}
+          <div className="w-full min-w-0">
+            <ProductGrid
+              products={filteredProducts}
+              loading={loading}
+              error={error}
+              activeGender={gender}
+              activeCollection={collection}
+            />
+          </div>
         </main>
       </div>
     </div>

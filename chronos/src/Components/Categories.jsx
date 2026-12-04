@@ -2,9 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { api } from "../Services/api";
+import { useLanguage } from "../Context/LanguageContext";
 
 const Categories = () => {
   const navigate = useNavigate();
+  const { t, isArabic } = useLanguage();
 
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -82,35 +84,42 @@ const Categories = () => {
   };
 
   return (
-    <section className="w-full bg-white px-4 pb-20 pt-[55px] sm:px-6">
+    <section
+      dir={isArabic ? "rtl" : "ltr"}
+      className="w-full bg-white px-4 sm:px-6 md:px-8 lg:px-10 pb-14 sm:pb-16 md:pb-20 pt-10 sm:pt-12 md:pt-[55px]"
+    >
       {/* HEADING */}
-      <div className="mt-4 text-center">
-        <h2 className="font-serif text-[32px] font-semibold leading-tight text-black sm:text-[40px] md:text-[44px]">
-          Explore Categories
+      <div className="mt-2 sm:mt-4 text-center">
+        <h2 className="font-serif text-[27px] sm:text-[34px] md:text-[40px] lg:text-[44px] font-semibold leading-tight text-black">
+          {t("exploreCategories")}
         </h2>
       </div>
 
       {/* LOADING */}
       {loading && (
-        <p className="mt-16 text-center text-gray-500">Loading categories...</p>
+        <p className="mt-12 sm:mt-16 text-center text-sm sm:text-base text-gray-500">
+          {t("loadingCategories")}
+        </p>
       )}
 
       {/* ERROR */}
       {!loading && error && (
-        <p className="mt-16 text-center text-red-500">{error}</p>
+        <p className="mt-12 sm:mt-16 text-center text-sm sm:text-base text-red-500">
+          {t("categoriesError")}
+        </p>
       )}
 
       {/* EMPTY CATEGORIES */}
       {!loading && !error && categories.length === 0 && (
-        <p className="mt-16 text-center text-gray-500">
-          No categories available.
+        <p className="mt-12 sm:mt-16 text-center text-sm sm:text-base text-gray-500">
+          {t("noCategories")}
         </p>
       )}
 
       {/* CATEGORY CARDS */}
       {!loading && !error && categories.length > 0 && (
-        <div className="mx-auto mt-[65px] w-full max-w-[1482px] px-2 sm:px-4">
-          <div className="grid grid-cols-1 gap-x-[60px] gap-y-[60px] sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto mt-10 sm:mt-12 md:mt-[65px] w-full max-w-[1482px] px-0 sm:px-2 md:px-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 sm:gap-x-6 lg:gap-x-10 xl:gap-x-[60px] gap-y-5 sm:gap-y-6 lg:gap-y-10 xl:gap-y-[60px]">
             {categories.map((category) => (
               <button
                 type="button"
@@ -119,35 +128,44 @@ const Categories = () => {
                 className="
                   group
                   flex
-                  h-[230px]
+                  min-h-[175px]
+                  sm:min-h-[195px]
+                  md:min-h-[210px]
+                  lg:h-[220px]
+                  xl:h-[230px]
                   w-full
                   flex-col
                   items-center
                   justify-center
                   rounded-[6px]
-                  border-[3px]
+                  border-2 sm:border-[3px]
                   border-[#B89445]
                   bg-[#421713]
-                  px-5
+                  px-4 sm:px-5
+                  py-6
                   text-center
                   shadow-md
                   transition-all
                   duration-300
                   hover:-translate-y-1
                   hover:shadow-xl
+                  focus-visible:outline-none
+                  focus-visible:ring-2
+                  focus-visible:ring-[#B89445]
+                  focus-visible:ring-offset-2
                 "
               >
                 {/* CATEGORY NAME */}
-                <h3 className="font-serif text-[25px] font-medium text-white transition-colors duration-300 group-hover:text-[#D9B96E] sm:text-[29px]">
+                <h3 className="font-serif text-xl sm:text-2xl md:text-[27px] lg:text-[29px] font-medium text-white transition-colors duration-300 group-hover:text-[#D9B96E]">
                   {category.name}
                 </h3>
 
                 {/* GOLD DIVIDER */}
-                <div className="my-[17px] h-[1px] w-[60px] bg-[#C5A45D]" />
+                <div className="my-3 sm:my-[17px] h-[1px] w-[50px] sm:w-[60px] bg-[#C5A45D] shrink-0" />
 
                 {/* CATEGORY DESCRIPTION */}
-                <p className="text-[15px] font-normal text-white sm:text-[17px]">
-                  {category.description || `Luxury ${category.name} Collection`}
+                <p className="text-xs sm:text-sm md:text-base lg:text-[17px] font-normal leading-5 sm:leading-6 text-white">
+                  {category.description || t("luxuryCollection")}
                 </p>
               </button>
             ))}
@@ -155,10 +173,7 @@ const Categories = () => {
         </div>
       )}
 
-      {/* =====================================
-          COLLECTION SELECTION POPUP
-      ===================================== */}
-
+      {/* COLLECTION SELECTION POPUP */}
       {selectedCategory && (
         <div
           onClick={closePopup}
@@ -169,9 +184,11 @@ const Categories = () => {
             flex
             items-center
             justify-center
+            overflow-y-auto
             bg-black/60
             px-4
-            py-8
+            py-6
+            sm:py-8
             backdrop-blur-md
             animate-[fadeIn_0.3s_ease]
           "
@@ -180,14 +197,17 @@ const Categories = () => {
           <button
             type="button"
             onClick={closePopup}
-            aria-label="Close popup"
-            className="
+            aria-label={t("close")}
+            className={`
               absolute
-              right-6
-              top-6
+              top-4
+              sm:top-8
+              ${isArabic ? "left-4 sm:left-8" : "right-4 sm:right-8"}
               flex
-              h-11
-              w-11
+              h-9
+              w-9
+              sm:h-11
+              sm:w-11
               items-center
               justify-center
               rounded-full
@@ -198,63 +218,68 @@ const Categories = () => {
               transition
               hover:rotate-90
               hover:bg-white/20
-              sm:right-8
-              sm:top-8
-            "
+            `}
           >
-            <X size={21} />
+            <X size={20} />
           </button>
 
           {/* POPUP CONTENT */}
           <div
             onClick={(e) => e.stopPropagation()}
             className="
+              my-auto
               w-full
               max-w-[590px]
+              py-10
+              sm:py-8
               text-center
               animate-[popupIn_0.35s_ease]
             "
           >
             {/* CATEGORY NAME */}
-            <p className="mb-5 text-[11px] font-medium uppercase tracking-[4px] text-[#D9B96E]">
+            <p className="mb-3 sm:mb-5 text-[10px] sm:text-[11px] font-medium uppercase tracking-[3px] sm:tracking-[4px] text-[#D9B96E]">
               {selectedCategory.name}
             </p>
 
             {/* POPUP HEADING */}
             <h2
               className="
-              mb-10
-              font-serif
-              text-[32px]
-              font-medium
-              text-[#FFEDD0]
-              sm:text-[42px]
-            "
+                mb-7
+                sm:mb-10
+                font-serif
+                text-[27px]
+                sm:text-[36px]
+                md:text-[42px]
+                font-medium
+                text-[#FFEDD0]
+              "
             >
-              Shop by Collection
+              {t("shopByCollection")}
             </h2>
 
             {/* GOLD DIVIDER */}
-            <div className="mx-auto mb-12 h-[1px] w-[65px] bg-[#C5A45D]" />
+            <div className="mx-auto mb-8 sm:mb-12 h-[1px] w-[55px] sm:w-[65px] bg-[#C5A45D]" />
 
             {/* HIS AND HER COLLECTION */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
               {/* HIS COLLECTION */}
               <button
                 type="button"
                 onClick={() => handleCollectionSelect("His")}
                 className="
                   flex
-                  min-h-[170px]
+                  min-h-[135px]
+                  sm:min-h-[160px]
+                  md:min-h-[170px]
                   flex-col
                   items-center
                   justify-center
                   rounded-[6px]
-                  border-[3px]
+                  border-2 sm:border-[3px]
                   border-[#B89445]
                   bg-[#421713]
                   px-4
-                  py-7
+                  py-6
                   text-center
                   transition-all
                   duration-300
@@ -263,14 +288,14 @@ const Categories = () => {
                   hover:shadow-xl
                 "
               >
-                <h3 className="font-serif text-[25px] font-medium text-[#FFEDD0] sm:text-[27px]">
-                  His Collection
+                <h3 className="font-serif text-xl sm:text-2xl md:text-[27px] font-medium text-[#FFEDD0]">
+                  {t("hisCollection")}
                 </h3>
 
-                <div className="my-4 h-[1px] w-[55px] bg-[#C5A45D]" />
+                <div className="my-3 sm:my-4 h-[1px] w-[50px] sm:w-[55px] bg-[#C5A45D]" />
 
-                <p className="font-serif text-[15px] text-[#FFEDD0]">
-                  Explore Collection
+                <p className="font-serif text-sm sm:text-[15px] text-[#FFEDD0]">
+                  {t("exploreCollection")}
                 </p>
               </button>
 
@@ -280,16 +305,18 @@ const Categories = () => {
                 onClick={() => handleCollectionSelect("Her")}
                 className="
                   flex
-                  min-h-[170px]
+                  min-h-[135px]
+                  sm:min-h-[160px]
+                  md:min-h-[170px]
                   flex-col
                   items-center
                   justify-center
                   rounded-[6px]
-                  border-[3px]
+                  border-2 sm:border-[3px]
                   border-[#B89445]
                   bg-[#421713]
                   px-4
-                  py-7
+                  py-6
                   text-center
                   transition-all
                   duration-300
@@ -298,14 +325,14 @@ const Categories = () => {
                   hover:shadow-xl
                 "
               >
-                <h3 className="font-serif text-[25px] font-medium text-[#FFEDD0] sm:text-[27px]">
-                  Her Collection
+                <h3 className="font-serif text-xl sm:text-2xl md:text-[27px] font-medium text-[#FFEDD0]">
+                  {t("herCollection")}
                 </h3>
 
-                <div className="my-4 h-[1px] w-[55px] bg-[#C5A45D]" />
+                <div className="my-3 sm:my-4 h-[1px] w-[50px] sm:w-[55px] bg-[#C5A45D]" />
 
-                <p className="font-serif text-[15px] text-[#FFEDD0]">
-                  Explore Collection
+                <p className="font-serif text-sm sm:text-[15px] text-[#FFEDD0]">
+                  {t("exploreCollection")}
                 </p>
               </button>
             </div>
@@ -315,20 +342,23 @@ const Categories = () => {
               type="button"
               onClick={() => handleCollectionSelect()}
               className="
-                mt-10
+                mt-7
+                sm:mt-10
                 border-b
                 border-white/50
                 pb-1
-                text-[13px]
+                text-[11px]
+                sm:text-[13px]
                 font-medium
-                tracking-[2px]
+                tracking-[1.5px]
+                sm:tracking-[2px]
                 text-white/80
                 transition
                 hover:border-[#D9B96E]
                 hover:text-[#D9B96E]
               "
             >
-              VIEW ALL PRODUCTS
+              {t("viewAllProducts")}
             </button>
           </div>
 

@@ -1,6 +1,4 @@
 import React from "react";
-
-// React Icons
 import {
   FaFacebookF,
   FaLinkedinIn,
@@ -9,164 +7,144 @@ import {
   FaEnvelope,
 } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
+import { useLanguage } from "../Context/LanguageContext";
 
 const Footer = () => {
+  const { t, isArabic } = useLanguage();
+
+  const collections = [
+    { label: t("timepieces"), href: "/Collection" },
+    { label: t("accessories"), href: "/Collection" },
+    { label: t("fineArt"), href: "/Collection" },
+    { label: t("newArrivals"), href: "/Collection" },
+    { label: t("featured"), href: "/Collection" },
+  ];
+
+  const services = [
+    { label: t("myAccount"), href: "/profile" },
+    { label: t("orderTracking"), href: "#" },
+    { label: t("warranty"), href: "#" },
+    { label: t("returnsExchanges"), href: "#" },
+    { label: t("faq"), href: "/faq" },
+  ];
+
+  const socialLinks = [
+    { Icon: FaFacebookF, label: "Facebook" },
+    { Icon: FaXTwitter, label: "X" },
+    { Icon: FaLinkedinIn, label: "LinkedIn" },
+    { Icon: FaInstagram, label: "Instagram" },
+  ];
+
   return (
     <footer
       id="contact"
-      className="relative scroll-mt-20 bg-[#421713] text-[#FFEDD0] px-6 md:px-12 py-12 overflow-hidden"
+      dir={isArabic ? "rtl" : "ltr"}
+      className="relative scroll-mt-20 overflow-hidden bg-[#421713] px-4 py-10 text-[#FFEDD0] sm:px-6 sm:py-12 md:px-10 lg:px-12"
     >
-      {/* Main Footer Box */}
-      <div className="relative max-w-[1200px] mx-auto border border-[#743027] rounded-[28px] px-8 md:px-14 pt-10 pb-8">
+      <div className="relative z-10 mx-auto w-full max-w-[1200px] rounded-2xl border border-[#743027] px-5 py-8 sm:rounded-[28px] sm:px-8 sm:py-10 md:px-10 lg:px-14">
         {/* Top Section */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
+        <div className="grid grid-cols-1 gap-9 sm:grid-cols-2 md:grid-cols-4 md:gap-8 lg:gap-10">
           {/* CHRONOS */}
-          <div>
-            <h2 className="font-serif text-3xl md:text-4xl tracking-wide">
+          <div className="sm:col-span-2 md:col-span-1">
+            <h2 className="font-serif text-3xl tracking-wide sm:text-4xl">
               CHRONOS
             </h2>
 
-            <p className="mt-3 max-w-[280px] text-[11px] leading-5 text-[#e4cfc0]">
-              Curating the world's finest timepieces, accessories, and art since
-              1892. Each piece tells a story of uncompromising craftsmanship.
+            <p className="mt-3 max-w-[280px] text-xs leading-6 text-[#e4cfc0]">
+              {t("footerDescription")}
             </p>
 
             {/* Social Icons */}
-            <div className="flex gap-3 mt-5">
-              <a
-                href="#"
-                className="w-6 h-6 rounded-full bg-[#2b100d] flex items-center justify-center hover:bg-[#FFEDD0] hover:text-[#421713] transition"
-              >
-                <FaFacebookF size={10} />
-              </a>
-
-              <a
-                href="#"
-                className="w-6 h-6 rounded-full bg-[#2b100d] flex items-center justify-center hover:bg-[#FFEDD0] hover:text-[#421713] transition"
-              >
-                <FaXTwitter size={10} />
-              </a>
-
-              <a
-                href="#"
-                className="w-6 h-6 rounded-full bg-[#2b100d] flex items-center justify-center hover:bg-[#FFEDD0] hover:text-[#421713] transition"
-              >
-                <FaLinkedinIn size={10} />
-              </a>
-
-              <a
-                href="#"
-                className="w-6 h-6 rounded-full bg-[#2b100d] flex items-center justify-center hover:bg-[#FFEDD0] hover:text-[#421713] transition"
-              >
-                <FaInstagram size={11} />
-              </a>
+            <div className="mt-5 flex gap-3">
+              {socialLinks.map(({ Icon, label }) => (
+                <a
+                  key={label}
+                  href="#"
+                  aria-label={label}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2b100d] transition hover:bg-[#FFEDD0] hover:text-[#421713]"
+                >
+                  <Icon size={12} />
+                </a>
+              ))}
             </div>
           </div>
 
           {/* Collections */}
           <div>
-            <h3 className="text-sm font-medium mb-4">Collections</h3>
+            <h3 className="mb-4 text-sm font-medium">{t("collections")}</h3>
 
-            <ul className="space-y-2 text-[10px] text-[#dfc8b8]">
-              <li>
-                <a href="#" className="hover:text-white transition">
-                  Timepieces
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-white transition">
-                  Accessories
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-white transition">
-                  Fine Art
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-white transition">
-                  New Arrivals
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-white transition">
-                  Featured
-                </a>
-              </li>
+            <ul className="space-y-3 text-xs text-[#dfc8b8]">
+              {collections.map((item) => (
+                <li key={item.label}>
+                  <a href={item.href} className="transition hover:text-white">
+                    {item.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Services */}
           <div>
-            <h3 className="text-sm font-medium mb-4">Services</h3>
+            <h3 className="mb-4 text-sm font-medium">{t("services")}</h3>
 
-            <ul className="space-y-2 text-[10px] text-[#dfc8b8]">
-              <li>
-                <a href="#" className="hover:text-white transition">
-                  My Account
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-white transition">
-                  Order Tracking
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-white transition">
-                  Warranty
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-white transition">
-                  Returns & Exchanges
-                </a>
-              </li>
-              <li>
-                <a href="/faq" className="hover:text-white transition">
-                  FAQ
-                </a>
-              </li>
+            <ul className="space-y-3 text-xs text-[#dfc8b8]">
+              {services.map((item) => (
+                <li key={item.label}>
+                  <a href={item.href} className="transition hover:text-white">
+                    {item.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Contact */}
           <div>
-            <h3 className="text-sm font-medium mb-4">Contact Us</h3>
+            <h3 className="mb-4 text-sm font-medium">{t("contactUs")}</h3>
 
-            <div className="space-y-3 text-[9px] text-[#dfc8b8]">
+            <div className="space-y-4 text-xs leading-5 text-[#dfc8b8]">
               <p>
-                ◉ Sheikh Zayed Road, Dubai,
+                Sheikh Zayed Road, Dubai,
                 <br />
-                &nbsp;&nbsp;&nbsp;United Arab Emirates
+                United Arab Emirates
               </p>
 
-              <p className="flex gap-2 items-center">
-                <FaPhone size={9} />
+              <a
+                href="tel:+97141234567"
+                className="flex items-center gap-3 transition hover:text-white"
+                dir="ltr"
+              >
+                <FaPhone size={12} />
                 +971 4 123 4567
-              </p>
+              </a>
 
-              <p className="flex gap-2 items-center">
-                <FaEnvelope size={9} />
+              <a
+                href="mailto:concierge@chronos.ae"
+                className="flex items-center gap-3 break-all transition hover:text-white"
+                dir="ltr"
+              >
+                <FaEnvelope size={12} />
                 concierge@chronos.ae
-              </p>
+              </a>
             </div>
           </div>
         </div>
 
-        {/* Bottom Divider */}
-        <div className="border-t border-[#743027] mt-10 pt-7">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <p className="text-[10px] text-[#dfc8b8]">
-              © 2026 CHRONOS. All rights reserved.
+        {/* Bottom Section */}
+        <div className="mt-9 border-t border-[#743027] pt-6 sm:mt-10 sm:pt-7">
+          <div className="flex flex-col items-center justify-between gap-5 text-center md:flex-row md:text-start">
+            <p className="text-xs text-[#dfc8b8]">
+              © 2026 CHRONOS. {t("allRightsReserved")}
             </p>
 
-            <div className="flex gap-6 text-[10px] text-[#dfc8b8]">
-              <a href="#" className="hover:text-white transition">
-                Privacy Policy
+            <div className="flex flex-wrap justify-center gap-x-5 gap-y-3 text-xs text-[#dfc8b8]">
+              <a href="#" className="transition hover:text-white">
+                {t("privacyPolicy")}
               </a>
 
-              <a href="#" className="hover:text-white transition">
-                Terms of Service
+              <a href="#" className="transition hover:text-white">
+                {t("termsOfService")}
               </a>
             </div>
           </div>
@@ -174,7 +152,7 @@ const Footer = () => {
       </div>
 
       {/* Background CHRONOS */}
-      <div className="absolute -bottom-20 left-1/2 -translate-x-1/2 text-[100px] md:text-[150px] font-serif tracking-widest text-[#64241e] opacity-60 pointer-events-none whitespace-nowrap">
+      <div className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap font-serif text-[65px] tracking-widest text-[#64241e] opacity-40 sm:text-[100px] md:-bottom-10 md:text-[150px] lg:text-[180px]">
         CHRONOS
       </div>
     </footer>

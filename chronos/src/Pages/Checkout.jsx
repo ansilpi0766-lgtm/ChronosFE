@@ -51,9 +51,7 @@ const Checkout = () => {
     }).format(Number(price) || 0);
   };
 
-  // --------------------------------
   // START STRIPE CHECKOUT
-  // --------------------------------
   const handlePlaceOrder = async () => {
     if (isLoading) return;
 
@@ -124,19 +122,16 @@ const Checkout = () => {
         throw new Error("Stripe payment URL was not returned.");
       }
 
-      // Save session details before redirecting
       sessionStorage.setItem("pendingStripeCheckout", "true");
 
       // Redirect to Stripe hosted checkout
       window.location.assign(response.data.url);
     } catch (err) {
       console.error("========== STRIPE CHECKOUT ERROR ==========");
-
       console.error("Status:", err.response?.status);
       console.error("Backend response:", err.response?.data);
       console.error("Error message:", err.message);
       console.error("Error code:", err.code);
-
       console.error("============================================");
 
       setError(
@@ -149,9 +144,7 @@ const Checkout = () => {
     }
   };
 
-  // --------------------------------
   // CHECKOUT SUCCESS / CANCEL
-  // --------------------------------
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
 
@@ -159,8 +152,6 @@ const Checkout = () => {
     const sessionId = params.get("session_id");
 
     if (payment === "success" && sessionId) {
-      // Do not clear cart here.
-      // Clear only after backend verifies payment.
       navigate(`/payment-success?session_id=${encodeURIComponent(sessionId)}`, {
         replace: true,
       });
@@ -172,9 +163,7 @@ const Checkout = () => {
     }
   }, [navigate]);
 
-  // --------------------------------
   // SHIPPING NEXT
-  // --------------------------------
   const handleShippingNext = () => {
     if (!shipping) {
       setError("Please enter your shipping information.");
@@ -185,40 +174,36 @@ const Checkout = () => {
     setStep(2);
   };
 
-  // --------------------------------
   // RENDER
-  // --------------------------------
   return (
-    <div className="min-h-screen bg-white px-6 py-12">
-      <div className="mx-auto w-full max-w-5xl">
+    <div className="min-h-screen w-full overflow-x-hidden bg-white px-4 py-8 text-[#421713] sm:px-6 sm:py-10 md:py-12">
+      <div className="mx-auto w-full max-w-6xl">
         {/* Breadcrumb */}
-        <p className="mb-8 text-sm text-gray-400">
+        <p className="mb-6 text-xs text-gray-400 sm:mb-8 sm:text-sm">
           Home &gt; <span className="text-gray-600">Checkout</span>
         </p>
 
         {/* Heading */}
-        <h1 className="mb-6 text-3xl font-medium">Secure Checkout</h1>
+        <h1 className="mb-5 text-2xl font-medium sm:mb-6 sm:text-3xl">
+          Secure Checkout
+        </h1>
 
         {/* Checkout Steps */}
-        <div className="mb-12">
+        <div className="mb-8 flex w-full justify-start sm:mb-12">
           <CheckoutStep step={step} />
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+          <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-600 sm:mb-6 sm:p-4 sm:text-sm">
             {error}
           </div>
         )}
 
         {/* Main Checkout Layout */}
-        <div className="flex items-start justify-between gap-12">
+        <div className="flex min-w-0 flex-col items-start gap-8 lg:flex-row lg:gap-10 xl:gap-12">
           {/* LEFT SIDE */}
-          <div
-            className={`w-full ${
-              step === 1 ? "max-w-[750px]" : "max-w-[660px]"
-            }`}
-          >
+          <div className="w-full min-w-0 flex-1">
             {/* STEP 1: SHIPPING */}
             {step === 1 && (
               <ShippingForm
@@ -246,27 +231,27 @@ const Checkout = () => {
 
             {/* STEP 3: REVIEW ORDER */}
             {step === 3 && (
-              <div className="w-full">
+              <div className="w-full min-w-0">
                 <button
                   type="button"
                   onClick={() => {
                     setError("");
                     setStep(2);
                   }}
-                  className="mb-8 flex items-center gap-2 text-sm text-gray-400 hover:text-gray-600"
+                  className="mb-6 flex items-center gap-2 text-xs text-gray-400 transition hover:text-gray-600 sm:mb-8 sm:text-sm"
                 >
                   <span>←</span>
                   Back
                 </button>
 
-                <h2 className="mb-5 flex items-center gap-2 text-xl font-medium">
-                  <FaMapMarkerAlt className="text-[#421713]" />
+                <h2 className="mb-5 flex items-center gap-2 text-lg font-medium sm:text-xl">
+                  <FaMapMarkerAlt className="shrink-0 text-[#421713]" />
                   Shipping To:
                 </h2>
 
                 {/* Shipping Address */}
                 {shipping && (
-                  <div className="mb-8 text-sm leading-7 text-gray-600">
+                  <div className="mb-6 break-words text-xs leading-7 text-gray-600 sm:mb-8 sm:text-sm">
                     <p>
                       {shipping.firstName} {shipping.lastName}
                     </p>
@@ -290,36 +275,36 @@ const Checkout = () => {
                     Order Items ({cart.length})
                   </h3>
 
-                  {cart.map((item) => (
-                    <div
-                      key={item.cartItemId || item._id}
-                      className="flex justify-between gap-4 py-2 text-sm"
-                    >
-                      <div>
-                        <p className="font-medium text-gray-800">{item.name}</p>
+                  {cart.map((item) => {
+                    const selectedSize =
+                      item.selectedVariant?.options?.find(
+                        (option) => option.name?.toLowerCase() === "size",
+                      )?.value || item.size;
 
-                        <p className="text-xs text-gray-500">
-                          Quantity: {item.quantity}
-                          {item.selectedVariant?.options?.find(
-                            (option) => option.name?.toLowerCase() === "size",
-                          )?.value || item.size
-                            ? ` | Size: ${
-                                item.selectedVariant?.options?.find(
-                                  (option) =>
-                                    option.name?.toLowerCase() === "size",
-                                )?.value || item.size
-                              }`
-                            : ""}
+                    return (
+                      <div
+                        key={item.cartItemId || item._id}
+                        className="flex items-start justify-between gap-3 py-3 text-xs sm:gap-4 sm:text-sm"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words font-medium text-gray-800">
+                            {item.name}
+                          </p>
+
+                          <p className="mt-1 text-[10px] text-gray-500 sm:text-xs">
+                            Quantity: {item.quantity}
+                            {selectedSize ? ` | Size: ${selectedSize}` : ""}
+                          </p>
+                        </div>
+
+                        <p className="shrink-0 whitespace-nowrap text-gray-700">
+                          {formatPrice(
+                            Number(item.price) * Number(item.quantity),
+                          )}
                         </p>
                       </div>
-
-                      <p className="whitespace-nowrap text-gray-700">
-                        {formatPrice(
-                          Number(item.price) * Number(item.quantity),
-                        )}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* PLACE ORDER */}
@@ -327,14 +312,14 @@ const Checkout = () => {
                   type="button"
                   onClick={handlePlaceOrder}
                   disabled={isLoading || cart.length === 0}
-                  className="flex h-12 w-full items-center justify-center gap-2 bg-yellow-400 text-sm font-semibold tracking-wide text-black transition hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-yellow-400 px-3 text-xs font-semibold tracking-wide text-black transition hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                 >
                   {isLoading ? "REDIRECTING TO STRIPE..." : "PLACE ORDER"}
 
                   <span>🔒</span>
                 </button>
 
-                <p className="mt-4 text-center text-xs text-gray-400">
+                <p className="mt-4 text-center text-[10px] text-gray-400 sm:text-xs">
                   Secure payment powered by Stripe.
                 </p>
               </div>
@@ -342,7 +327,7 @@ const Checkout = () => {
           </div>
 
           {/* RIGHT SIDE - ORDER SUMMARY */}
-          <div className="w-full max-w-[350px] shrink-0">
+          <div className="w-full min-w-0 lg:sticky lg:top-6 lg:w-[320px] lg:flex-none xl:w-[350px]">
             <OrderSummery />
           </div>
         </div>

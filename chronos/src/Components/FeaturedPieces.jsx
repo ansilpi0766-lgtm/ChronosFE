@@ -2,8 +2,11 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaArrowRight } from "react-icons/fa";
 import { api } from "../Services/api";
+import { useLanguage } from "../Context/LanguageContext";
 
 const FeaturedPieces = () => {
+  const { t, isArabic } = useLanguage();
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,7 +29,7 @@ const FeaturedPieces = () => {
         setProducts(productData.slice(0, 3));
       } catch (err) {
         console.error("Featured products error:", err);
-        setError("Unable to load featured products.");
+        setError(t("featuredError"));
       } finally {
         setLoading(false);
       }
@@ -36,79 +39,89 @@ const FeaturedPieces = () => {
   }, []);
 
   return (
-    <section className="w-full bg-white px-6 md:px-10 lg:px-[39px] pt-8 pb-10">
+    <section
+      dir={isArabic ? "rtl" : "ltr"}
+      className="w-full bg-white px-4 sm:px-6 md:px-10 lg:px-[39px] pt-8 sm:pt-10 md:pt-12 pb-10 sm:pb-12"
+    >
       {/* Heading Section */}
-      <div className="flex items-end justify-between mb-4">
-        <div className="ml-6">
-          <p className="text-[13px] tracking-[1.5px] text-black uppercase">
-            CURATED SELECTION
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 sm:mb-7">
+        <div className="ml-0 sm:ml-2 md:ml-6">
+          <p className="text-[11px] sm:text-[13px] tracking-[1.5px] text-black uppercase">
+            {t("curatedSelection")}
           </p>
 
-          <h2 className="mt-2 font-serif text-[25px] md:text-[27px] font-semibold text-[#171717] leading-tight">
-            Featured Pieces
+          <h2 className="mt-2 font-serif text-2xl sm:text-[25px] md:text-[27px] font-semibold text-[#171717] leading-tight">
+            {t("featuredPieces")}
           </h2>
 
-          <p className="text-gray-500 text-[15px] mt-3 leading-[15px]">
-            Handpicked by our curators for their exceptional craftsmanship,
-            rarity,
-            <br />
-            and investment potential
+          <p className="text-gray-500 text-xs sm:text-sm md:text-[15px] mt-3 leading-5 sm:leading-6 max-w-xl">
+            {t("featuredDescription")}
           </p>
         </div>
 
+        {/* Desktop View All */}
         <Link
           to="/Collection"
-          className="hidden md:flex items-center gap-3 text-[12px] text-[#222] hover:text-[#a67c00] transition mb-1"
+          className="hidden sm:flex items-center gap-3 text-xs text-[#222] hover:text-[#a67c00] transition mb-1 shrink-0"
         >
-          View All
-          <FaArrowRight className="text-[10px]" />
+          {t("viewAll")}
+          <FaArrowRight
+            className={`text-[10px] ${isArabic ? "rotate-180" : ""}`}
+          />
         </Link>
       </div>
 
       {/* Loading */}
       {loading && (
-        <div className="py-16 text-center text-gray-500">
-          Loading featured products...
+        <div className="py-12 sm:py-16 text-center text-sm text-gray-500">
+          {t("loadingFeatured")}
         </div>
       )}
 
       {/* Error */}
       {!loading && error && (
-        <p className="py-12 text-center text-red-500">{error}</p>
+        <p className="py-10 sm:py-12 text-center text-sm text-red-500">
+          {error}
+        </p>
       )}
 
       {/* No Products */}
       {!loading && !error && products.length === 0 && (
-        <p className="py-12 text-center text-gray-500">
-          No products available yet.
+        <p className="py-10 sm:py-12 text-center text-sm text-gray-500">
+          {t("noFeaturedProducts")}
         </p>
       )}
 
       {/* Products */}
       {!loading && !error && products.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-5 md:gap-6">
           {products.map((product) => (
             <Link
               to={`/product/${product._id}`}
               key={product._id}
-              className="group relative"
+              className="group relative min-w-0"
             >
               {/* Product Image */}
               <div className="relative aspect-[4/5] w-full overflow-hidden border border-gray-200 bg-white">
                 <img
-                  src={product.image}
-                  alt={product.name || "CHRONOS watch"}
-                  className="h-full w-full object-contain p-7 transition-transform duration-500 group-hover:scale-105"
+                  src={
+                    typeof product.image === "string"
+                      ? product.image
+                      : product.image?.url || product.images?.[0]?.url || ""
+                  }
+                  alt={product.name || "CHRONOS product"}
+                  loading="lazy"
+                  className="h-full w-full object-contain p-5 sm:p-6 md:p-7 transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
 
               {/* Product Details */}
-              <div className="text-center pt-5">
-                <h3 className="text-base tracking-wide text-[#222]">
+              <div className="text-center pt-4 sm:pt-5">
+                <h3 className="text-sm sm:text-base tracking-wide text-[#222] line-clamp-2">
                   {product.name}
                 </h3>
 
-                <p className="text-base font-semibold text-gray-500 mt-2">
+                <p className="text-sm sm:text-base font-semibold text-gray-500 mt-2">
                   ₹{Number(product.price || 0).toLocaleString("en-IN")}
                 </p>
               </div>
@@ -118,13 +131,15 @@ const FeaturedPieces = () => {
       )}
 
       {/* Mobile View All */}
-      <div className="flex md:hidden justify-center mt-6">
+      <div className="flex sm:hidden justify-center mt-7">
         <Link
           to="/Collection"
-          className="flex items-center gap-2 text-sm text-[#222]"
+          className="flex items-center gap-2 text-xs text-[#222] hover:text-[#a67c00] transition"
         >
-          View All
-          <FaArrowRight className="text-xs" />
+          {t("viewAll")}
+          <FaArrowRight
+            className={`text-[10px] ${isArabic ? "rotate-180" : ""}`}
+          />
         </Link>
       </div>
     </section>
