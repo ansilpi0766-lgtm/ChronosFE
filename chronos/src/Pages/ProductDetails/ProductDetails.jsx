@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useCart } from "../../Context/CartContext";
+import { useLanguage } from "../../Context/LanguageContext";
 
 import {
   Heart,
@@ -85,6 +86,7 @@ const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { t, isArabic } = useLanguage();
 
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
@@ -98,9 +100,17 @@ const ProductDetails = () => {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [cartMessage, setCartMessage] = useState("");
 
-  const productName = product?.name || product?.productName || "Product";
+  const [cartMessage, setCartMessage] = useState("");
+  const [cartMessageType, setCartMessageType] = useState("");
+
+  const productName = product?.name || product?.productName || t("product");
+
+  // CART MESSAGE HELPER
+  const showCartMessage = (message, type = "error") => {
+    setCartMessage(message);
+    setCartMessageType(type);
+  };
 
   // VARIANTS
   const variants = Array.isArray(product?.variants) ? product.variants : [];
@@ -151,6 +161,7 @@ const ProductDetails = () => {
     variants.forEach((variant) => {
       (variant.options || []).forEach((option) => {
         const name = String(option.name || "").trim();
+
         const value = String(option.value || "")
           .trim()
           .replace(/,+$/, "")
@@ -172,7 +183,9 @@ const ProductDetails = () => {
             normalizeOptionValue(existing) === normalizeOptionValue(value),
         );
 
-        if (!exists) groups[key].values.push(value);
+        if (!exists) {
+          groups[key].values.push(value);
+        }
       });
     });
 
@@ -238,6 +251,7 @@ const ProductDetails = () => {
     : getStockValue(product);
 
   const availableSizes = parseProductSizes(product?.size);
+
   const requiresSize = !hasVariants && availableSizes.length > 0;
 
   const variantImages = getVariantImages(selectedVariant);
@@ -259,7 +273,7 @@ const ProductDetails = () => {
   // AED PRICE FORMAT
   const formatPrice = (price) => {
     if (price === undefined || price === null || price === "") {
-      return "Price unavailable";
+      return t("priceUnavailable");
     }
 
     if (typeof price === "string" && /[₹$€£]/.test(price)) {
@@ -284,6 +298,7 @@ const ProductDetails = () => {
         setSelectedOptions({});
         setSelectedImage("");
         setCartMessage("");
+        setCartMessageType("");
         setRelatedProducts([]);
 
         const response = await axios.get(`${API_URL}/products/${id}`);
@@ -367,7 +382,9 @@ const ProductDetails = () => {
             )
             .slice(0, 3);
 
-          if (!cancelled) setRelatedProducts(related);
+          if (!cancelled) {
+            setRelatedProducts(related);
+          }
         } catch (relatedError) {
           console.error("Related products error:", relatedError);
         }
@@ -376,13 +393,13 @@ const ProductDetails = () => {
 
         if (!cancelled) {
           setError(
-            err.response?.data?.message ||
-              err.message ||
-              "Unable to load this product.",
+            err.response?.data?.message || err.message || t("productNotFound"),
           );
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
@@ -450,6 +467,7 @@ const ProductDetails = () => {
     setSelectedOptions(nextOptions);
     setQuantity(1);
     setCartMessage("");
+    setCartMessageType("");
   };
 
   // UPDATE IMAGE WHEN VARIANT CHANGES
@@ -501,22 +519,24 @@ const ProductDetails = () => {
     if (!product) return false;
 
     if (hasVariants && !selectedVariant) {
-      setCartMessage("Please select an available combination of options.");
+      showCartMessage(t("pleaseSelectOptions"));
       return false;
     }
 
     if (stock <= 0) {
-      setCartMessage("This selection is currently out of stock.");
+      showCartMessage(t("selectionOutOfStock"));
       return false;
     }
 
     if (requiresSize && !selectedSize) {
-      setCartMessage("Please select a size before continuing.");
+      showCartMessage(t("pleaseSelectSize"));
       return false;
     }
 
     if (quantity > stock) {
-      setCartMessage(`Only ${stock} pieces are available.`);
+      showCartMessage(
+        `${t("onlyPiecesAvailable")} ${stock} ${t("piecesAvailable")}`,
+      );
       return false;
     }
 
@@ -562,11 +582,11 @@ const ProductDetails = () => {
     const added = addToCart(getCartProduct(), quantity);
 
     if (added === false) {
-      setCartMessage("This product is already in your cart.");
+      showCartMessage(t("alreadyInCart"));
       return;
     }
 
-    setCartMessage("Product added to your cart!");
+    showCartMessage(t("productAddedToCart"), "success");
   };
 
   // BUY NOW
@@ -576,7 +596,7 @@ const ProductDetails = () => {
     const added = addToCart(getCartProduct(), quantity);
 
     if (added === false) {
-      setCartMessage("This product is already in your cart.");
+      showCartMessage(t("alreadyInCart"));
       return;
     }
 
@@ -587,23 +607,23 @@ const ProductDetails = () => {
   const services = [
     {
       icon: ShieldCheck,
-      title: "AUTHENTICITY GUARANTEED",
-      description: "Every piece verified by our experts",
+      title: t("authenticity"),
+      description: t("authenticityDescription"),
     },
     {
       icon: Truck,
-      title: "WHITE GLOVE DELIVERY",
-      description: "Complimentary worldwide shipping",
+      title: t("whiteGlove"),
+      description: t("whiteGloveDescription"),
     },
     {
       icon: RefreshCcw,
-      title: "30-DAY RETURNS",
-      description: "No questions asked returns",
+      title: t("returns"),
+      description: t("returnsDescription"),
     },
     {
       icon: Award,
-      title: "WARRANTY",
-      description: "Coverage on all timepieces",
+      title: t("warranty"),
+      description: t("warrantyDescription"),
     },
   ];
 
@@ -611,7 +631,7 @@ const ProductDetails = () => {
   if (loading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <p className="text-sm text-gray-500">Loading product details...</p>
+        <p className="text-sm text-gray-500">{t("loadingProductDetails")}</p>
       </div>
     );
   }
@@ -620,36 +640,36 @@ const ProductDetails = () => {
   if (error || !product) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 px-5 text-center">
-        <p className="text-sm text-gray-500">{error || "Product not found"}</p>
+        <p className="text-sm text-gray-500">{error || t("productNotFound")}</p>
 
         <Link
           to="/Collection"
           className="bg-[#421713] text-white px-6 py-3 text-xs sm:text-sm hover:bg-[#f2c035] hover:text-black transition"
         >
-          BACK TO COLLECTION
+          {t("backToCollection")}
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="bg-white text-[#421713] min-h-screen">
+    <div className="bg-white text-[#421713] min-h-screen w-full" dir="ltr">
       {/* BREADCRUMB */}
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 pt-5 sm:pt-7">
         <div className="flex flex-wrap items-center gap-y-1 text-[10px] sm:text-xs md:text-sm text-gray-500">
           <Link to="/" className="hover:text-[#c49a25]">
-            Home
+            {t("home")}
           </Link>
 
           <span className="mx-2">›</span>
 
           <Link to="/Collection" className="hover:text-[#c49a25]">
-            Collections
+            {t("collections")}
           </Link>
 
           <span className="mx-2">›</span>
 
-          <span>{product.category || "Products"}</span>
+          <span>{product.category || t("products")}</span>
 
           <span className="mx-2">›</span>
 
@@ -676,11 +696,11 @@ const ProductDetails = () => {
                       ? "border-[#421713] border-2"
                       : "border-gray-200 hover:border-gray-400"
                   }`}
-                  aria-label={`View product image ${index + 1}`}
+                  aria-label={`${t("viewProductImage")} ${index + 1}`}
                 >
                   <img
                     src={image}
-                    alt={`${productName} view ${index + 1}`}
+                    alt={`${productName} ${index + 1}`}
                     loading="lazy"
                     className="w-full h-full object-contain"
                   />
@@ -688,7 +708,9 @@ const ProductDetails = () => {
               ))}
 
               {productImages.length === 0 && (
-                <p className="text-xs text-gray-400">No images available</p>
+                <p className="text-xs text-gray-400">
+                  {t("noImagesAvailable")}
+                </p>
               )}
             </div>
 
@@ -702,7 +724,7 @@ const ProductDetails = () => {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-sm text-gray-400">
-                  No product image available
+                  {t("noProductImage")}
                 </div>
               )}
 
@@ -710,7 +732,7 @@ const ProductDetails = () => {
               <button
                 onClick={() => setIsFavorite(!isFavorite)}
                 className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 bg-white/80 hover:bg-white transition"
-                aria-label="Add to wishlist"
+                aria-label={t("addToWishlist")}
                 type="button"
               >
                 <Heart
@@ -733,13 +755,13 @@ const ProductDetails = () => {
                   stock > 0 ? "bg-green-700" : "bg-red-600"
                 }`}
               >
-                {stock > 0 ? "IN STOCK" : "OUT OF STOCK"}
+                {stock > 0 ? t("inStock") : t("outOfStockStatus")}
               </span>
             </div>
 
             {/* BRAND */}
             <p className="text-[10px] sm:text-xs md:text-sm tracking-[2px] text-gray-400 mt-4 sm:mt-5 uppercase">
-              {product.brand || "CHRONOS COLLECTION"}
+              {product.brand || t("chronosCollection")}
             </p>
 
             {/* PRODUCT NAME */}
@@ -765,7 +787,8 @@ const ProductDetails = () => {
               </div>
 
               <span className="text-[10px] sm:text-xs md:text-sm text-gray-500">
-                {product.rating || 0} ({product.totalReviews || 0} reviews)
+                {product.rating || 0} ({product.totalReviews || 0}{" "}
+                {t("reviews")})
               </span>
             </div>
 
@@ -778,8 +801,7 @@ const ProductDetails = () => {
 
             {/* DESCRIPTION */}
             <p className="text-xs sm:text-sm md:text-base text-gray-600 mt-3 sm:mt-4 leading-6 sm:leading-7">
-              {product.description ||
-                "Discover timeless design and exceptional craftsmanship with this CHRONOS collection piece."}
+              {product.description || t("defaultProductDescription")}
             </p>
 
             {/* VARIANT OPTIONS */}
@@ -795,7 +817,12 @@ const ProductDetails = () => {
                     <div key={normalizeOptionName(group.name)}>
                       <div className="mb-3">
                         <p className="text-xs sm:text-sm font-semibold tracking-widest uppercase">
-                          Select {group.name}
+                          {t("select")}{" "}
+                          {isSizeOption(group.name)
+                            ? t("size")
+                            : isColorOption(group.name)
+                              ? t("color")
+                              : group.name}
                         </p>
                       </div>
 
@@ -880,7 +907,7 @@ const ProductDetails = () => {
             {!hasVariants && requiresSize && (
               <div className="mt-5 sm:mt-6">
                 <p className="text-xs sm:text-sm font-semibold tracking-widest mb-3">
-                  SELECT SIZE
+                  {t("selectSize")}
                 </p>
 
                 <div className="flex flex-wrap gap-2">
@@ -891,6 +918,7 @@ const ProductDetails = () => {
                       onClick={() => {
                         setSelectedSize(size);
                         setCartMessage("");
+                        setCartMessageType("");
                       }}
                       className={`min-w-[42px] sm:min-w-[45px] h-10 sm:h-[42px] px-3 sm:px-4 border text-xs sm:text-sm transition ${
                         selectedSize === size
@@ -914,7 +942,7 @@ const ProductDetails = () => {
                   onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
                   disabled={quantity <= 1}
                   className="px-2.5 sm:px-3 py-3 disabled:opacity-30 hover:bg-gray-100 transition"
-                  aria-label="Decrease quantity"
+                  aria-label={t("decreaseQuantity")}
                 >
                   <Minus size={14} />
                 </button>
@@ -930,7 +958,7 @@ const ProductDetails = () => {
                   }
                   disabled={quantity >= stock}
                   className="px-2.5 sm:px-3 py-3 disabled:opacity-30 hover:bg-gray-100 transition"
-                  aria-label="Increase quantity"
+                  aria-label={t("increaseQuantity")}
                 >
                   <Plus size={14} />
                 </button>
@@ -943,7 +971,7 @@ const ProductDetails = () => {
                 disabled={stock <= 0}
                 className="min-w-0 bg-[#f2c035] text-black py-3 px-2 sm:px-5 text-[10px] sm:text-xs md:text-sm font-semibold tracking-wide hover:bg-[#421713] hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                BUY NOW
+                {t("buyNow")}
               </button>
 
               {/* ADD TO CART */}
@@ -952,8 +980,8 @@ const ProductDetails = () => {
                 onClick={handleAddToCart}
                 disabled={stock <= 0}
                 className="border border-gray-200 p-3 hover:bg-[#f2c035] transition disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                aria-label="Add to cart"
-                title="Add to cart"
+                aria-label={t("addToCart")}
+                title={t("addToCart")}
               >
                 <ShoppingBag size={17} />
               </button>
@@ -963,41 +991,31 @@ const ProductDetails = () => {
             {cartMessage && (
               <div
                 className={`flex flex-wrap items-center justify-between gap-2 mt-4 border px-3 sm:px-4 py-3 ${
-                  cartMessage.includes("Please select") ||
-                  cartMessage.includes("out of stock") ||
-                  cartMessage.includes("Only ") ||
-                  cartMessage.includes("already")
-                    ? "bg-red-50 border-red-200"
-                    : "bg-green-50 border-green-200"
+                  cartMessageType === "success"
+                    ? "bg-green-50 border-green-200"
+                    : "bg-red-50 border-red-200"
                 }`}
               >
                 <div
                   className={`flex items-center gap-2 ${
-                    cartMessage.includes("Please select") ||
-                    cartMessage.includes("out of stock") ||
-                    cartMessage.includes("Only ") ||
-                    cartMessage.includes("already")
-                      ? "text-red-700"
-                      : "text-green-700"
+                    cartMessageType === "success"
+                      ? "text-green-700"
+                      : "text-red-700"
                   }`}
                 >
                   <Check size={15} className="shrink-0" />
+
                   <p className="text-[10px] sm:text-xs md:text-sm">
                     {cartMessage}
                   </p>
                 </div>
 
-                {!(
-                  cartMessage.includes("Please select") ||
-                  cartMessage.includes("out of stock") ||
-                  cartMessage.includes("Only ") ||
-                  cartMessage.includes("already")
-                ) && (
+                {cartMessageType === "success" && (
                   <Link
                     to="/cart"
                     className="text-[10px] sm:text-xs font-semibold underline text-green-800"
                   >
-                    VIEW CART
+                    {t("viewCart")}
                   </Link>
                 )}
               </div>
@@ -1007,22 +1025,25 @@ const ProductDetails = () => {
             <div className="grid grid-cols-3 border-t border-gray-200 mt-6 sm:mt-7 pt-5 gap-2">
               <div className="flex flex-col items-center text-center gap-2">
                 <ShieldCheck size={18} />
+
                 <p className="text-[8px] sm:text-[10px] tracking-wide text-gray-500 leading-4">
-                  AUTHENTICITY GUARANTEED
+                  {t("authenticityGuaranteed")}
                 </p>
               </div>
 
               <div className="flex flex-col items-center text-center gap-2">
                 <Truck size={18} />
+
                 <p className="text-[8px] sm:text-[10px] tracking-wide text-gray-500 leading-4">
-                  FREE SHIPPING
+                  {t("freeShipping")}
                 </p>
               </div>
 
               <div className="flex flex-col items-center text-center gap-2">
                 <RefreshCcw size={18} />
+
                 <p className="text-[8px] sm:text-[10px] tracking-wide text-gray-500 leading-4">
-                  30-DAY RETURNS
+                  {t("thirtyDayReturns")}
                 </p>
               </div>
             </div>
@@ -1034,15 +1055,15 @@ const ProductDetails = () => {
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 mt-8 sm:mt-12 mb-12 sm:mb-16">
         <div className="flex items-center justify-between gap-3 mb-5 sm:mb-7">
           <h2 className="text-lg sm:text-xl md:text-2xl font-serif">
-            You May Also Like
+            {t("youMayAlsoLike")}
           </h2>
 
           <Link
             to="/Collection"
             className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-xs md:text-sm hover:text-[#c49a25] whitespace-nowrap"
           >
-            View All
-            <ArrowRight size={15} />
+            {t("viewAll")}
+            <ArrowRight size={15} className={isArabic ? "rotate-180" : ""} />
           </Link>
         </div>
 
@@ -1073,7 +1094,7 @@ const ProductDetails = () => {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
-                      No image
+                      {t("noImage")}
                     </div>
                   )}
 
@@ -1097,7 +1118,7 @@ const ProductDetails = () => {
 
           {relatedProducts.length === 0 && (
             <p className="col-span-full text-center text-xs sm:text-sm text-gray-400 py-8">
-              No related products available.
+              {t("noRelatedProducts")}
             </p>
           )}
         </div>

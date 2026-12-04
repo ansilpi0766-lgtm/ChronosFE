@@ -1,7 +1,10 @@
 import React, { useState } from "react";
 import { Truck } from "lucide-react";
+import { useLanguage } from "../../Context/LanguageContext";
 
 const ShippingForm = ({ onNext, onShippingChange }) => {
+  const { t, isArabic } = useLanguage();
+
   const [shipping, setShipping] = useState({
     firstName: "",
     lastName: "",
@@ -26,7 +29,6 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-
     onShippingChange(shipping);
     onNext();
   };
@@ -43,7 +45,7 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
           strokeWidth={1.5}
           className="shrink-0 sm:h-[27px] sm:w-[27px]"
         />
-        Shipping Information
+        {t("shippingInformation")}
       </h2>
 
       {/* First Name and Last Name */}
@@ -53,7 +55,7 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
           value={shipping.firstName}
           onChange={handleChange}
           type="text"
-          placeholder="First Name"
+          placeholder={t("firstName")}
           autoComplete="given-name"
           required
           className={inputClass}
@@ -64,7 +66,7 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
           value={shipping.lastName}
           onChange={handleChange}
           type="text"
-          placeholder="Last Name"
+          placeholder={t("lastName")}
           autoComplete="family-name"
           required
           className={inputClass}
@@ -77,7 +79,7 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
         value={shipping.email}
         onChange={handleChange}
         type="email"
-        placeholder="Email Address"
+        placeholder={t("email")}
         autoComplete="email"
         required
         className={`${inputClass} mb-3 sm:mb-4`}
@@ -89,38 +91,36 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
         value={shipping.address}
         onChange={handleChange}
         type="text"
-        placeholder="Street Address / House Name"
+        placeholder={t("streetAddress")}
         autoComplete="street-address"
         required
         className={`${inputClass} mb-3 sm:mb-4`}
       />
 
-      {/* City */}
+      {/* City, Postal Code and Country */}
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-[10px] sm:mb-4 lg:grid-cols-3">
         <input
           name="city"
           value={shipping.city}
           onChange={handleChange}
           type="text"
-          placeholder="City"
+          placeholder={t("city")}
           autoComplete="address-level2"
           required
           className={inputClass}
         />
 
-        {/* Postal Code */}
         <input
           name="postalCode"
           value={shipping.postalCode}
           onChange={handleChange}
           type="text"
-          placeholder="Postal Code"
+          placeholder={t("postalCode")}
           autoComplete="postal-code"
           required
           className={inputClass}
         />
 
-        {/* Country */}
         <select
           name="country"
           value={shipping.country}
@@ -129,10 +129,10 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
           required
           className={`${inputClass} text-gray-600`}
         >
-          <option value="">Country</option>
-          <option value="India">India</option>
-          <option value="USA">USA</option>
-          <option value="UK">UK</option>
+          <option value="">{t("country")}</option>
+          <option value="India">{t("india")}</option>
+          <option value="USA">{t("usa")}</option>
+          <option value="UK">{t("uk")}</option>
         </select>
       </div>
 
@@ -142,7 +142,7 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
         value={shipping.phone}
         onChange={handleChange}
         type="tel"
-        placeholder="Phone Number"
+        placeholder={t("phone")}
         autoComplete="tel"
         required
         className={`${inputClass} mb-6 sm:mb-8`}
@@ -153,7 +153,7 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
         type="submit"
         className="h-11 w-full rounded-sm bg-[#FFC400] px-4 text-xs font-semibold tracking-wide text-black transition hover:bg-yellow-500 sm:h-12 sm:text-sm"
       >
-        CONTINUE TO PAYMENT
+        {t("continueToPayment")}
       </button>
     </form>
   );

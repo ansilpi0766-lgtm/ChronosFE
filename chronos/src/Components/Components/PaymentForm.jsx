@@ -1,9 +1,12 @@
 import React from "react";
 import { FaCreditCard, FaShieldAlt } from "react-icons/fa";
+import { useLanguage } from "../../Context/LanguageContext";
 
 const PaymentForm = ({ onNext, onBack }) => {
+  const { t, isArabic } = useLanguage();
+
   return (
-    <div className="relative w-full min-w-0">
+    <div dir="ltr" className="relative w-full min-w-0">
       {/* Back Button */}
       <button
         type="button"
@@ -11,13 +14,13 @@ const PaymentForm = ({ onNext, onBack }) => {
         className="mb-5 flex items-center gap-2 text-xs text-gray-400 transition hover:text-gray-600 sm:mb-6"
       >
         <span className="text-base">←</span>
-        Back
+        <span dir={isArabic ? "rtl" : "ltr"}>{t("back")}</span>
       </button>
 
       {/* Heading */}
       <h2 className="mb-5 flex items-center gap-2 text-base font-medium text-[#421713] sm:mb-6 sm:text-lg">
         <FaCreditCard className="shrink-0 text-[#421713]" />
-        Payment Method
+        <span dir={isArabic ? "rtl" : "ltr"}>{t("paymentMethod")}</span>
       </h2>
 
       {/* Payment Card */}
@@ -28,19 +31,28 @@ const PaymentForm = ({ onNext, onBack }) => {
             <FaCreditCard className="shrink-0 text-xl text-[#421713] sm:text-2xl" />
 
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#421713] sm:text-sm">
-                Credit / Debit Card
+              <p
+                dir={isArabic ? "rtl" : "ltr"}
+                className="text-xs font-semibold text-[#421713] sm:text-sm"
+              >
+                {t("creditDebitCard")}
               </p>
 
-              <p className="mt-1 text-[10px] leading-relaxed text-gray-500 sm:text-xs">
-                Secure payment powered by Stripe
+              <p
+                dir={isArabic ? "rtl" : "ltr"}
+                className="mt-1 text-[10px] leading-relaxed text-gray-500 sm:text-xs"
+              >
+                {t("securePaymentStripe")}
               </p>
             </div>
           </div>
 
           {/* Secure Label */}
-          <span className="shrink-0 rounded-full bg-green-50 px-2 py-1 text-[9px] font-semibold text-green-700 sm:text-xs">
-            Secure
+          <span
+            dir={isArabic ? "rtl" : "ltr"}
+            className="shrink-0 rounded-full bg-green-50 px-2 py-1 text-[9px] font-semibold text-green-700 sm:text-xs"
+          >
+            {t("secure")}
           </span>
         </div>
 
@@ -58,13 +70,16 @@ const PaymentForm = ({ onNext, onBack }) => {
         onClick={onNext}
         className="mt-6 flex h-11 w-full items-center justify-center rounded-sm bg-yellow-400 px-4 text-xs font-semibold tracking-wider text-black transition hover:bg-yellow-500 sm:mt-7 sm:h-12"
       >
-        REVIEW ORDER →
+        {t("reviewOrder")} →
       </button>
 
       {/* Security Information */}
-      <p className="mx-auto mt-4 flex max-w-md items-center justify-center gap-2 text-center text-[10px] leading-relaxed text-gray-400 sm:text-xs">
+      <p
+        dir={isArabic ? "rtl" : "ltr"}
+        className="mx-auto mt-4 flex max-w-md items-center justify-center gap-2 text-center text-[10px] leading-relaxed text-gray-400 sm:text-xs"
+      >
         <FaShieldAlt className="shrink-0" />
-        Secure and encrypted payment powered by Stripe.
+        {t("encryptedPayment")}
       </p>
     </div>
   );

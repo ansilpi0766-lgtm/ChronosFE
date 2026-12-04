@@ -1,17 +1,27 @@
 import React from "react";
+import { useLanguage } from "../../Context/LanguageContext";
 
 const CheckoutStep = ({ step = 1 }) => {
-  const steps = ["Shipping", "Payment", "Review"];
+  const { t } = useLanguage();
+
+  const steps = [
+    { key: "shippingInformation", fallback: "Shipping" },
+    { key: "payment", fallback: "Payment" },
+    { key: "review", fallback: "Review" },
+  ];
 
   return (
-    <div className="flex w-full max-w-md items-center justify-between gap-2 sm:gap-4">
-      {steps.map((name, index) => {
+    <div
+      className="flex w-full max-w-md items-center justify-between gap-2 sm:gap-4"
+      dir="ltr"
+    >
+      {steps.map((item, index) => {
         const stepNumber = index + 1;
         const isActive = step === stepNumber;
         const isCompleted = step > stepNumber;
 
         return (
-          <React.Fragment key={name}>
+          <React.Fragment key={item.key}>
             <div
               className={`flex shrink-0 items-center gap-1.5 sm:gap-2 ${
                 isActive || isCompleted ? "text-black" : "text-gray-400"
@@ -28,7 +38,7 @@ const CheckoutStep = ({ step = 1 }) => {
               </span>
 
               <span className="whitespace-nowrap text-xs font-semibold sm:text-sm md:text-base">
-                {name}
+                {t(item.key) || item.fallback}
               </span>
             </div>
 

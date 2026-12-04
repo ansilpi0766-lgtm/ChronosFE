@@ -1,9 +1,11 @@
 import React from "react";
 import picture from "../../assets/picture.png";
 import { useCart } from "../../Context/CartContext";
+import { useLanguage } from "../../Context/LanguageContext";
 
 const OrderSummery = () => {
   const { cart } = useCart();
+  const { t, isArabic } = useLanguage();
 
   // Calculate subtotal
   const subtotal = cart.reduce((total, item) => {
@@ -16,31 +18,41 @@ const OrderSummery = () => {
   const shipping = 0;
   const total = subtotal + tax + shipping;
 
+  // Format price in AED
   const formatPrice = (price) => {
-    return `$${Number(price || 0).toLocaleString("en-IN", {
+    return new Intl.NumberFormat("en-AE", {
+      style: "currency",
+      currency: "AED",
       maximumFractionDigits: 2,
-    })}`;
+    }).format(Number(price || 0));
   };
 
   return (
-    <div className="h-fit w-full min-w-0 bg-gray-200 p-4 sm:p-5">
+    <div dir="ltr" className="h-fit w-full min-w-0 bg-gray-200 p-4 sm:p-5">
       {/* Heading */}
       <h2 className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold sm:text-base">
-        Order Summary
-        <span className="text-xs font-normal text-gray-500 sm:text-sm">
-          ({cart.length} {cart.length === 1 ? "item" : "items"})
+        <span dir={isArabic ? "rtl" : "ltr"}>{t("orderSummary")}</span>
+
+        <span
+          dir={isArabic ? "rtl" : "ltr"}
+          className="text-xs font-normal text-gray-500 sm:text-sm"
+        >
+          ({cart.length} {cart.length === 1 ? t("item") : t("items")})
         </span>
       </h2>
 
       {/* Cart Products */}
       <div className="max-h-[320px] space-y-4 overflow-y-auto pr-1">
         {cart.length === 0 ? (
-          <p className="py-5 text-center text-xs text-gray-500 sm:text-sm">
-            Your cart is empty.
+          <p
+            dir={isArabic ? "rtl" : "ltr"}
+            className="py-5 text-center text-xs text-gray-500 sm:text-sm"
+          >
+            {t("emptyCart")}
           </p>
         ) : (
           cart.map((item, index) => {
-            const productName = item.name || item.productName || "Product";
+            const productName = item.name || item.productName || t("product");
 
             const rawImage =
               item.selectedVariant?.images?.[0] ||
@@ -75,24 +87,36 @@ const OrderSummery = () => {
 
                 {/* Product Details */}
                 <div className="min-w-0 flex-1">
-                  <h3 className="break-words text-[10px] font-semibold uppercase sm:text-xs">
+                  <h3
+                    dir={isArabic ? "rtl" : "ltr"}
+                    className="break-words text-[10px] font-semibold uppercase sm:text-xs"
+                  >
                     {productName}
                   </h3>
 
                   {item.brand && (
-                    <p className="mt-1 text-[10px] text-gray-500 sm:text-xs">
+                    <p
+                      dir={isArabic ? "rtl" : "ltr"}
+                      className="mt-1 text-[10px] text-gray-500 sm:text-xs"
+                    >
                       {item.brand}
                     </p>
                   )}
 
                   {selectedSize && (
-                    <p className="mt-1 text-[10px] text-gray-600 sm:text-xs">
-                      Size: {selectedSize}
+                    <p
+                      dir={isArabic ? "rtl" : "ltr"}
+                      className="mt-1 text-[10px] text-gray-600 sm:text-xs"
+                    >
+                      {t("size")}: {selectedSize}
                     </p>
                   )}
 
-                  <p className="mt-1 text-[10px] text-gray-500 sm:text-xs">
-                    Qty: {item.quantity}
+                  <p
+                    dir={isArabic ? "rtl" : "ltr"}
+                    className="mt-1 text-[10px] text-gray-500 sm:text-xs"
+                  >
+                    {t("quantity")}: {item.quantity}
                   </p>
 
                   <p className="mt-1 text-xs font-medium sm:text-sm">
@@ -106,32 +130,43 @@ const OrderSummery = () => {
       </div>
 
       {/* Price Details */}
-      <div className="mt-5 space-y-3 border-b border-gray-400 pb-4 text-[11px] text-gray-600 sm:text-xs">
+      <div
+        dir={isArabic ? "rtl" : "ltr"}
+        className="mt-5 space-y-3 border-b border-gray-400 pb-4 text-[11px] text-gray-600 sm:text-xs"
+      >
         <div className="flex justify-between gap-3">
-          <span>Subtotal</span>
+          <span>{t("subtotal")}</span>
           <span className="shrink-0">{formatPrice(subtotal)}</span>
         </div>
 
         <div className="flex justify-between gap-3">
-          <span>Shipping</span>
-          <span className="shrink-0 font-medium text-green-700">Free</span>
+          <span>{t("shipping")}</span>
+          <span className="shrink-0 font-medium text-green-700">
+            {t("free")}
+          </span>
         </div>
 
         <div className="flex justify-between gap-3">
-          <span>Tax (15%)</span>
+          <span>{t("tax")} (15%)</span>
           <span className="shrink-0">{formatPrice(tax)}</span>
         </div>
       </div>
 
       {/* Final Total */}
-      <div className="mt-4 flex items-center justify-between gap-3 text-sm font-semibold sm:text-base">
-        <span>Total</span>
+      <div
+        dir={isArabic ? "rtl" : "ltr"}
+        className="mt-4 flex items-center justify-between gap-3 text-sm font-semibold sm:text-base"
+      >
+        <span>{t("total")}</span>
         <span className="shrink-0">{formatPrice(total)}</span>
       </div>
 
       {/* Secure Checkout */}
-      <p className="mt-4 text-center text-[9px] leading-relaxed text-gray-500 sm:text-[10px]">
-        Secure checkout · Your order is protected
+      <p
+        dir={isArabic ? "rtl" : "ltr"}
+        className="mt-4 text-center text-[9px] leading-relaxed text-gray-500 sm:text-[10px]"
+      >
+        {t("secureCheckout")}
       </p>
     </div>
   );

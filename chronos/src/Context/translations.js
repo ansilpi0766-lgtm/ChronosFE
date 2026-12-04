@@ -103,6 +103,51 @@ const translations = {
     noProducts: "No products found",
     loading: "Loading...",
 
+    // Product Details
+    loadingProductDetails: "Loading product details...",
+    productNotFound: "Product not found",
+    backToCollection: "BACK TO COLLECTION",
+    inStock: "IN STOCK",
+    outOfStockStatus: "OUT OF STOCK",
+    chronosCollection: "CHRONOS COLLECTION",
+    reviews: "reviews",
+    priceUnavailable: "Price unavailable",
+    defaultProductDescription:
+      "Discover timeless design and exceptional craftsmanship with this CHRONOS collection piece.",
+    noImagesAvailable: "No images available",
+    noProductImage: "No product image available",
+    viewProductImage: "View product image",
+    addToWishlist: "Add to wishlist",
+    select: "Select",
+    selectSize: "SELECT SIZE",
+    pleaseSelectOptions: "Please select an available combination of options.",
+    selectionOutOfStock: "This selection is currently out of stock.",
+    pleaseSelectSize: "Please select a size before continuing.",
+    onlyPiecesAvailable: "Only",
+    piecesAvailable: "pieces are available.",
+    alreadyInCart: "This product is already in your cart.",
+    productAddedToCart: "Product added to your cart!",
+    viewCart: "VIEW CART",
+    authenticityGuaranteed: "AUTHENTICITY GUARANTEED",
+    freeShipping: "FREE SHIPPING",
+    thirtyDayReturns: "30-DAY RETURNS",
+    youMayAlsoLike: "You May Also Like",
+    noImage: "No image",
+    noRelatedProducts: "No related products available.",
+    decreaseQuantity: "Decrease quantity",
+    increaseQuantity: "Increase quantity",
+
+    // Product Grid
+    loadingProducts: "Loading products...",
+    productsFound: "products found",
+    loadMore: "LOAD MORE",
+    genderFilteringMessage:
+      "Gender filtering needs a gender field in your product database.",
+    featuredFilteringMessage:
+      "Featured filtering needs an isFeatured field in your product database.",
+    bestSellersFilteringMessage:
+      "Best Sellers needs sales information in your product database.",
+
     // Collection
     all: "All",
     her: "Her",
@@ -113,6 +158,12 @@ const translations = {
     lowToHigh: "Price: Low to High",
     highToLow: "Price: High to Low",
     newest: "Newest",
+
+    // Collection Header
+    discover: "DISCOVER",
+    ourCollection: "Our Collection",
+    collectionDescription:
+      "12 exquisite pieces curated for the discerning collector",
 
     // Collection Filters
     allCollections: "All Collections",
@@ -126,6 +177,12 @@ const translations = {
     sort: "Sort",
     nameAZ: "Name: A to Z",
     nameZA: "Name: Z to A",
+
+    // Collection Sidebar
+    priceRange: "PRICE RANGE",
+    resetPrice: "Reset price",
+    shippingDelivery: "SHIPPING & DELIVERY",
+    to: "To",
 
     // Cart
     cart: "Shopping Cart",
@@ -146,10 +203,38 @@ const translations = {
     email: "Email Address",
     phone: "Phone Number",
     address: "Address",
+    streetAddress: "Street Address / House Name",
     city: "City",
     country: "Country",
+    india: "India",
+    usa: "USA",
+    uk: "UK",
     postalCode: "Postal Code",
     placeOrder: "Place Order",
+    paymentStep: "Payment",
+    review: "Review",
+    continueToPayment: "CONTINUE TO PAYMENT",
+
+    // Checkout Review
+    checkoutTitle: "Secure Checkout",
+    shippingTo: "Shipping To:",
+    orderItems: "Order Items",
+    redirectingToStripe: "REDIRECTING TO STRIPE...",
+    securePaymentPoweredByStripe: "Secure payment powered by Stripe.",
+    pleaseCompleteShippingDetails: "Please complete your shipping details.",
+    cartEmptyError: "Your cart is empty.",
+    paymentCancelled: "Payment was cancelled. You can try again.",
+    pleaseEnterShippingInformation: "Please enter your shipping information.",
+    stripeUrlMissing: "Stripe payment URL was not returned.",
+    unableToStartPayment: "Unable to start payment. Please try again.",
+
+    // Payment Form
+    paymentMethod: "Payment Method",
+    creditDebitCard: "Credit / Debit Card",
+    securePaymentStripe: "Secure payment powered by Stripe",
+    secure: "Secure",
+    reviewOrder: "REVIEW ORDER",
+    encryptedPayment: "Secure and encrypted payment powered by Stripe.",
 
     // Authentication
     password: "Password",
@@ -162,6 +247,8 @@ const translations = {
     // Services
     authenticity: "Authenticity Guaranteed",
     whiteGlove: "White Glove Delivery",
+    whiteGloveDelivery: "White Glove Delivery",
+    deliveryDescription: "Complimentary worldwide shipping",
     returns: "30-Day Returns",
     warranty: "Warranty",
 
@@ -193,6 +280,13 @@ const translations = {
     learnMore: "Learn More",
     success: "Success",
     error: "Something went wrong",
+
+    // Order Summary
+    item: "item",
+    items: "items",
+    free: "Free",
+    tax: "Tax",
+    secureCheckout: "Secure checkout · Your order is protected",
   },
 
   Arabic: {
@@ -299,6 +393,51 @@ const translations = {
     noProducts: "لم يتم العثور على منتجات",
     loading: "جارٍ التحميل...",
 
+    // Product Details
+    loadingProductDetails: "جارٍ تحميل تفاصيل المنتج...",
+    productNotFound: "المنتج غير موجود",
+    backToCollection: "العودة إلى المجموعة",
+    inStock: "متوفر",
+    outOfStockStatus: "غير متوفر",
+    chronosCollection: "مجموعة كرونوس",
+    reviews: "تقييمات",
+    priceUnavailable: "السعر غير متوفر",
+    defaultProductDescription:
+      "اكتشف التصميم الخالد والحرفية الاستثنائية مع هذه القطعة من مجموعة كرونوس.",
+    noImagesAvailable: "لا توجد صور متاحة",
+    noProductImage: "لا توجد صورة للمنتج",
+    viewProductImage: "عرض صورة المنتج",
+    addToWishlist: "أضف إلى قائمة الأمنيات",
+    select: "اختر",
+    selectSize: "اختر المقاس",
+    pleaseSelectOptions: "يرجى اختيار مجموعة خيارات متاحة.",
+    selectionOutOfStock: "هذا الخيار غير متوفر حالياً.",
+    pleaseSelectSize: "يرجى اختيار المقاس قبل المتابعة.",
+    onlyPiecesAvailable: "يتوفر فقط",
+    piecesAvailable: "قطع.",
+    alreadyInCart: "هذا المنتج موجود بالفعل في سلة التسوق.",
+    productAddedToCart: "تمت إضافة المنتج إلى سلة التسوق!",
+    viewCart: "عرض السلة",
+    authenticityGuaranteed: "ضمان الأصالة",
+    freeShipping: "شحن مجاني",
+    thirtyDayReturns: "إرجاع خلال 30 يوماً",
+    youMayAlsoLike: "قد يعجبك أيضاً",
+    noImage: "لا توجد صورة",
+    noRelatedProducts: "لا توجد منتجات ذات صلة متاحة.",
+    decreaseQuantity: "تقليل الكمية",
+    increaseQuantity: "زيادة الكمية",
+
+    // Product Grid
+    loadingProducts: "جارٍ تحميل المنتجات...",
+    productsFound: "منتجات تم العثور عليها",
+    loadMore: "عرض المزيد",
+    genderFilteringMessage:
+      "يتطلب التصفية حسب الجنس وجود حقل الجنس في قاعدة بيانات المنتجات.",
+    featuredFilteringMessage:
+      "يتطلب التصفية حسب المنتجات المميزة وجود حقل isFeatured في قاعدة بيانات المنتجات.",
+    bestSellersFilteringMessage:
+      "يتطلب عرض الأكثر مبيعاً وجود معلومات المبيعات في قاعدة بيانات المنتجات.",
+
     // Collection
     all: "الكل",
     her: "لها",
@@ -309,6 +448,11 @@ const translations = {
     lowToHigh: "السعر: من الأقل إلى الأعلى",
     highToLow: "السعر: من الأعلى إلى الأقل",
     newest: "الأحدث",
+
+    // Collection Header
+    discover: "اكتشف",
+    ourCollection: "مجموعتنا",
+    collectionDescription: "12 قطعة استثنائية مختارة لهواة الاقتناء المتميزين",
 
     // Collection Filters
     allCollections: "جميع المجموعات",
@@ -322,6 +466,12 @@ const translations = {
     sort: "ترتيب",
     nameAZ: "الاسم: من أ إلى ي",
     nameZA: "الاسم: من ي إلى أ",
+
+    // Collection Sidebar
+    priceRange: "نطاق السعر",
+    resetPrice: "إعادة تعيين السعر",
+    shippingDelivery: "الشحن والتوصيل",
+    to: "إلى",
 
     // Cart
     cart: "سلة التسوق",
@@ -342,10 +492,38 @@ const translations = {
     email: "البريد الإلكتروني",
     phone: "رقم الهاتف",
     address: "العنوان",
+    streetAddress: "عنوان الشارع / اسم المنزل",
     city: "المدينة",
     country: "الدولة",
+    india: "الهند",
+    usa: "الولايات المتحدة",
+    uk: "المملكة المتحدة",
     postalCode: "الرمز البريدي",
     placeOrder: "تأكيد الطلب",
+    paymentStep: "الدفع",
+    review: "المراجعة",
+    continueToPayment: "المتابعة إلى الدفع",
+
+    // Checkout Review
+    checkoutTitle: "إتمام الشراء بأمان",
+    shippingTo: "الشحن إلى:",
+    orderItems: "عناصر الطلب",
+    redirectingToStripe: "جارٍ التحويل إلى Stripe...",
+    securePaymentPoweredByStripe: "دفع آمن مقدم من Stripe.",
+    pleaseCompleteShippingDetails: "يرجى إكمال بيانات الشحن.",
+    cartEmptyError: "سلة التسوق فارغة.",
+    paymentCancelled: "تم إلغاء الدفع. يمكنك المحاولة مرة أخرى.",
+    pleaseEnterShippingInformation: "يرجى إدخال معلومات الشحن.",
+    stripeUrlMissing: "لم يتم استلام رابط الدفع من Stripe.",
+    unableToStartPayment: "تعذر بدء عملية الدفع. يرجى المحاولة مرة أخرى.",
+
+    // Payment Form
+    paymentMethod: "طريقة الدفع",
+    creditDebitCard: "بطاقة ائتمان / بطاقة خصم",
+    securePaymentStripe: "دفع آمن مدعوم من Stripe",
+    secure: "آمن",
+    reviewOrder: "مراجعة الطلب",
+    encryptedPayment: "دفع آمن ومشفّر ومدعوم من Stripe.",
 
     // Authentication
     password: "كلمة المرور",
@@ -358,6 +536,8 @@ const translations = {
     // Services
     authenticity: "ضمان الأصالة",
     whiteGlove: "توصيل بخدمة مميزة",
+    whiteGloveDelivery: "توصيل بخدمة مميزة",
+    deliveryDescription: "شحن عالمي مجاني",
     returns: "إرجاع خلال 30 يوماً",
     warranty: "الضمان",
 
@@ -389,6 +569,13 @@ const translations = {
     learnMore: "اعرف المزيد",
     success: "تم بنجاح",
     error: "حدث خطأ ما",
+
+    // Order Summary
+    item: "عنصر",
+    items: "عناصر",
+    free: "مجاني",
+    tax: "الضريبة",
+    secureCheckout: "عملية دفع آمنة · طلبك محمي",
   },
 };
 

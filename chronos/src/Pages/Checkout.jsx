@@ -8,10 +8,12 @@ import PaymentForm from "../Components/Components/PaymentForm";
 import OrderSummery from "../Components/Components/OrderSummery";
 
 import { useCart } from "../Context/CartContext";
+import { useLanguage } from "../Context/LanguageContext";
 import { api } from "../Services/api";
 
 const Checkout = () => {
   const navigate = useNavigate();
+  const { t, isArabic } = useLanguage();
 
   // Checkout step
   const [step, setStep] = useState(() => {
@@ -56,13 +58,13 @@ const Checkout = () => {
     if (isLoading) return;
 
     if (!shipping) {
-      setError("Please complete your shipping details.");
+      setError(t("pleaseCompleteShippingDetails"));
       setStep(1);
       return;
     }
 
     if (!cart || cart.length === 0) {
-      setError("Your cart is empty.");
+      setError(t("cartEmptyError"));
       return;
     }
 
@@ -71,7 +73,6 @@ const Checkout = () => {
     // Login verification
     if (!token) {
       sessionStorage.setItem("checkoutShipping", JSON.stringify(shipping));
-
       sessionStorage.setItem("checkoutStep", "3");
 
       navigate("/login", {
@@ -119,7 +120,7 @@ const Checkout = () => {
       });
 
       if (!response.data?.url) {
-        throw new Error("Stripe payment URL was not returned.");
+        throw new Error(t("stripeUrlMissing"));
       }
 
       sessionStorage.setItem("pendingStripeCheckout", "true");
@@ -134,11 +135,7 @@ const Checkout = () => {
       console.error("Error code:", err.code);
       console.error("============================================");
 
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Unable to start payment. Please try again.",
-      );
+      setError(err.response?.data?.message || t("unableToStartPayment"));
 
       setIsLoading(false);
     }
@@ -158,15 +155,15 @@ const Checkout = () => {
     }
 
     if (payment === "cancel") {
-      setError("Payment was cancelled. You can try again.");
+      setError(t("paymentCancelled"));
       setStep(3);
     }
-  }, [navigate]);
+  }, [navigate, t]);
 
   // SHIPPING NEXT
   const handleShippingNext = () => {
     if (!shipping) {
-      setError("Please enter your shipping information.");
+      setError(t("pleaseEnterShippingInformation"));
       return;
     }
 
@@ -176,16 +173,26 @@ const Checkout = () => {
 
   // RENDER
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-white px-4 py-8 text-[#421713] sm:px-6 sm:py-10 md:py-12">
+    <div
+      dir="ltr"
+      className="min-h-screen w-full overflow-x-hidden bg-white px-4 py-8 text-[#421713] sm:px-6 sm:py-10 md:py-12"
+    >
       <div className="mx-auto w-full max-w-6xl">
         {/* Breadcrumb */}
-        <p className="mb-6 text-xs text-gray-400 sm:mb-8 sm:text-sm">
-          Home &gt; <span className="text-gray-600">Checkout</span>
+        <p
+          dir={isArabic ? "rtl" : "ltr"}
+          className="mb-6 text-xs text-gray-400 sm:mb-8 sm:text-sm"
+        >
+          {t("home")} &gt;{" "}
+          <span className="text-gray-600">{t("checkout")}</span>
         </p>
 
         {/* Heading */}
-        <h1 className="mb-5 text-2xl font-medium sm:mb-6 sm:text-3xl">
-          Secure Checkout
+        <h1
+          dir={isArabic ? "rtl" : "ltr"}
+          className="mb-5 text-2xl font-medium sm:mb-6 sm:text-3xl"
+        >
+          {t("checkoutTitle")}
         </h1>
 
         {/* Checkout Steps */}
@@ -195,7 +202,10 @@ const Checkout = () => {
 
         {/* Error Message */}
         {error && (
-          <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-600 sm:mb-6 sm:p-4 sm:text-sm">
+          <div
+            dir={isArabic ? "rtl" : "ltr"}
+            className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-600 sm:mb-6 sm:p-4 sm:text-sm"
+          >
             {error}
           </div>
         )}
@@ -232,6 +242,7 @@ const Checkout = () => {
             {/* STEP 3: REVIEW ORDER */}
             {step === 3 && (
               <div className="w-full min-w-0">
+                {/* Back Button */}
                 <button
                   type="button"
                   onClick={() => {
@@ -241,23 +252,32 @@ const Checkout = () => {
                   className="mb-6 flex items-center gap-2 text-xs text-gray-400 transition hover:text-gray-600 sm:mb-8 sm:text-sm"
                 >
                   <span>←</span>
-                  Back
+                  <span dir={isArabic ? "rtl" : "ltr"}>{t("back")}</span>
                 </button>
 
-                <h2 className="mb-5 flex items-center gap-2 text-lg font-medium sm:text-xl">
+                {/* Shipping Heading */}
+                <h2
+                  dir={isArabic ? "rtl" : "ltr"}
+                  className="mb-5 flex items-center gap-2 text-lg font-medium sm:text-xl"
+                >
                   <FaMapMarkerAlt className="shrink-0 text-[#421713]" />
-                  Shipping To:
+                  {t("shippingTo")}
                 </h2>
 
                 {/* Shipping Address */}
                 {shipping && (
-                  <div className="mb-6 break-words text-xs leading-7 text-gray-600 sm:mb-8 sm:text-sm">
+                  <div
+                    dir={isArabic ? "rtl" : "ltr"}
+                    className="mb-6 break-words text-xs leading-7 text-gray-600 sm:mb-8 sm:text-sm"
+                  >
                     <p>
                       {shipping.firstName} {shipping.lastName}
                     </p>
 
                     <p>{shipping.email}</p>
-                    <p>{shipping.phone}</p>
+                    <p dir="ltr" className="text-left">
+                      {shipping.phone}
+                    </p>
 
                     {shipping.address && <p>{shipping.address}</p>}
 
@@ -271,8 +291,11 @@ const Checkout = () => {
 
                 {/* CART ITEMS */}
                 <div className="mb-6 border-y border-gray-200 py-4">
-                  <h3 className="mb-3 text-sm font-semibold text-[#421713]">
-                    Order Items ({cart.length})
+                  <h3
+                    dir={isArabic ? "rtl" : "ltr"}
+                    className="mb-3 text-sm font-semibold text-[#421713]"
+                  >
+                    {t("orderItems")} ({cart.length})
                   </h3>
 
                   {cart.map((item) => {
@@ -286,18 +309,26 @@ const Checkout = () => {
                         key={item.cartItemId || item._id}
                         className="flex items-start justify-between gap-3 py-3 text-xs sm:gap-4 sm:text-sm"
                       >
-                        <div className="min-w-0 flex-1">
+                        <div
+                          dir={isArabic ? "rtl" : "ltr"}
+                          className="min-w-0 flex-1"
+                        >
                           <p className="break-words font-medium text-gray-800">
-                            {item.name}
+                            {item.name || item.productName || t("product")}
                           </p>
 
                           <p className="mt-1 text-[10px] text-gray-500 sm:text-xs">
-                            Quantity: {item.quantity}
-                            {selectedSize ? ` | Size: ${selectedSize}` : ""}
+                            {t("quantity")}: {item.quantity}
+                            {selectedSize
+                              ? ` | ${t("size")}: ${selectedSize}`
+                              : ""}
                           </p>
                         </div>
 
-                        <p className="shrink-0 whitespace-nowrap text-gray-700">
+                        <p
+                          dir="ltr"
+                          className="shrink-0 whitespace-nowrap text-gray-700"
+                        >
                           {formatPrice(
                             Number(item.price) * Number(item.quantity),
                           )}
@@ -314,13 +345,19 @@ const Checkout = () => {
                   disabled={isLoading || cart.length === 0}
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-yellow-400 px-3 text-xs font-semibold tracking-wide text-black transition hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                 >
-                  {isLoading ? "REDIRECTING TO STRIPE..." : "PLACE ORDER"}
+                  <span dir={isArabic ? "rtl" : "ltr"}>
+                    {isLoading ? t("redirectingToStripe") : t("placeOrder")}
+                  </span>
 
                   <span>🔒</span>
                 </button>
 
-                <p className="mt-4 text-center text-[10px] text-gray-400 sm:text-xs">
-                  Secure payment powered by Stripe.
+                {/* Secure Payment Message */}
+                <p
+                  dir={isArabic ? "rtl" : "ltr"}
+                  className="mt-4 text-center text-[10px] text-gray-400 sm:text-xs"
+                >
+                  {t("securePaymentPoweredByStripe")}
                 </p>
               </div>
             )}
