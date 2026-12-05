@@ -11,16 +11,21 @@ import { useCart } from "../Context/CartContext";
 import { useLanguage } from "../Context/LanguageContext";
 import { api } from "../Services/api";
 
+const normalize = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
+
 const Checkout = () => {
   const navigate = useNavigate();
+
+  const { cart } = useCart();
   const { t, isArabic } = useLanguage();
 
-  // Checkout step
   const [step, setStep] = useState(() => {
     return Number(sessionStorage.getItem("checkoutStep")) || 1;
   });
 
-  // Shipping details
   const [shipping, setShipping] = useState(() => {
     try {
       return JSON.parse(sessionStorage.getItem("checkoutShipping")) || null;
@@ -32,9 +37,10 @@ const Checkout = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const { cart } = useCart();
+  // ========================================
+  // SAVE CHECKOUT DATA
+  // ========================================
 
-  // Save checkout progress
   useEffect(() => {
     sessionStorage.setItem("checkoutStep", String(step));
   }, [step]);
@@ -45,34 +51,64 @@ const Checkout = () => {
     }
   }, [shipping]);
 
-  // AED currency formatter
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat("en-AE", {
+  // ========================================
+  // PRICE FORMAT
+  // ========================================
+
+  const formatPrice = (price) =>
+    new Intl.NumberFormat("en-AE", {
       style: "currency",
       currency: "AED",
     }).format(Number(price) || 0);
+
+  // ========================================
+  // SHIPPING NEXT
+  // ========================================
+
+  const handleShippingNext = () => {
+    if (!shipping) {
+      setError(
+        t("pleaseCompleteShippingDetails") ||
+          "Please complete your shipping details.",
+      );
+      return;
+    }
+
+    setError("");
+    setStep(2);
   };
 
-  // START STRIPE CHECKOUT
+  // ========================================
+  // PLACE ORDER / STRIPE CHECKOUT
+  // ========================================
+
   const handlePlaceOrder = async () => {
     if (isLoading) return;
 
+    setError("");
+
+    // Check shipping
     if (!shipping) {
-      setError(t("pleaseCompleteShippingDetails"));
+      setError(
+        t("pleaseCompleteShippingDetails") ||
+          "Please complete your shipping details.",
+      );
       setStep(1);
       return;
     }
 
+    // Check cart
     if (!cart || cart.length === 0) {
-      setError(t("cartEmptyError"));
+      setError(t("cartEmptyError") || "Your cart is empty.");
       return;
     }
 
+    // Check authentication
     const token = localStorage.getItem("token");
 
-    // Login verification
     if (!token) {
       sessionStorage.setItem("checkoutShipping", JSON.stringify(shipping));
+
       sessionStorage.setItem("checkoutStep", "3");
 
       navigate("/login", {
@@ -84,64 +120,112 @@ const Checkout = () => {
 
     try {
       setIsLoading(true);
-      setError("");
 
-      // Prepare products for backend
-      const products = cart.map((item) => ({
-        product: item._id,
-        quantity: Number(item.quantity),
+      // ========================================
+      // PREPARE PRODUCTS
+      // ========================================
 
-        size:
-          item.selectedVariant?.options?.find(
-            (option) => option.name?.toLowerCase() === "size",
-          )?.value ||
+      const products = cart.map((item) => {
+        const selectedVariant = item.selectedVariant || null;
+
+        const variantOptions =
+          selectedVariant?.options || item.variantOptions || [];
+
+        const selectedSize =
+          variantOptions.find((option) => normalize(option.name) === "size")
+            ?.value ||
           item.size ||
-          "",
+          "";
 
-        variantSku: item.selectedVariant?.sku || "",
-      }));
+        const selectedColor =
+          variantOptions.find((option) =>
+            ["color", "colour"].includes(normalize(option.name)),
+          )?.value || "";
 
-      // Create Stripe Checkout Session
-      const response = await api.post("/payments/create-checkout-session", {
-        products,
+        // Product with variants must have a selection.
+        const hasVariants =
+          Array.isArray(item.variants) && item.variants.length > 0;
 
-        shippingAddress: [
-          shipping.firstName,
-          shipping.lastName,
-          shipping.phone,
-          shipping.email,
-          shipping.address,
-          shipping.city,
-          shipping.postalCode,
-          shipping.country,
-        ]
-          .filter(Boolean)
-          .join(", "),
+        if (hasVariants && !selectedVariant?.sku && !item.sku) {
+          throw new Error(
+            `Please select a variant for ${
+              item.name || item.productName || "this product"
+            }. Remove it from your cart and select the options again.`,
+          );
+        }
+
+        return {
+          product: item._id,
+          quantity: Number(item.quantity),
+          size: selectedSize,
+          variantSku: selectedVariant?.sku || item.sku || "",
+          variantOptions,
+          selectedColor,
+        };
       });
 
-      if (!response.data?.url) {
-        throw new Error(t("stripeUrlMissing"));
+      console.log("========== CHECKOUT PRODUCTS ==========");
+      console.log(JSON.stringify(products, null, 2));
+
+      // ========================================
+      // SHIPPING ADDRESS
+      // ========================================
+
+      const shippingAddress = [
+        shipping.firstName,
+        shipping.lastName,
+        shipping.phone,
+        shipping.email,
+        shipping.address,
+        shipping.city,
+        shipping.postalCode,
+        shipping.country,
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+      if (!shippingAddress.trim()) {
+        throw new Error("Please enter a valid shipping address.");
       }
 
-      sessionStorage.setItem("pendingStripeCheckout", "true");
+      // ========================================
+      // CREATE STRIPE SESSION
+      // ========================================
 
-      // Redirect to Stripe hosted checkout
+      const response = await api.post("/payments/create-checkout-session", {
+        products,
+        shippingAddress,
+      });
+
+      console.log("STRIPE RESPONSE:", response.data);
+
+      if (!response.data?.url) {
+        throw new Error("Stripe checkout URL was not received.");
+      }
+
+      // Redirect to Stripe
       window.location.assign(response.data.url);
     } catch (err) {
       console.error("========== STRIPE CHECKOUT ERROR ==========");
+
       console.error("Status:", err.response?.status);
       console.error("Backend response:", err.response?.data);
-      console.error("Error message:", err.message);
-      console.error("Error code:", err.code);
-      console.error("============================================");
+      console.error("Error:", err.message);
 
-      setError(err.response?.data?.message || t("unableToStartPayment"));
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to start payment. Please try again.",
+      );
 
       setIsLoading(false);
     }
   };
 
-  // CHECKOUT SUCCESS / CANCEL
+  // ========================================
+  // STRIPE RETURN HANDLING
+  // ========================================
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
 
@@ -155,66 +239,88 @@ const Checkout = () => {
     }
 
     if (payment === "cancel") {
-      setError(t("paymentCancelled"));
+      setError(
+        t("paymentCancelled") || "Payment was cancelled. You can try again.",
+      );
+
       setStep(3);
     }
   }, [navigate, t]);
 
-  // SHIPPING NEXT
-  const handleShippingNext = () => {
-    if (!shipping) {
-      setError(t("pleaseEnterShippingInformation"));
-      return;
-    }
+  // ========================================
+  // DISPLAY VARIANT INFORMATION
+  // ========================================
 
-    setError("");
-    setStep(2);
+  const getVariantDetails = (item) => {
+    const options = item.selectedVariant?.options || item.variantOptions || [];
+
+    const size =
+      options.find((option) => normalize(option.name) === "size")?.value ||
+      item.size ||
+      "";
+
+    const color =
+      options.find((option) =>
+        ["color", "colour"].includes(normalize(option.name)),
+      )?.value || "";
+
+    return { size, color };
   };
 
-  // RENDER
+  // ========================================
+  // JSX
+  // ========================================
+
   return (
     <div
       dir="ltr"
       className="min-h-screen w-full overflow-x-hidden bg-white px-4 py-8 text-[#421713] sm:px-6 sm:py-10 md:py-12"
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Breadcrumb */}
+        {/* BREADCRUMB */}
+
         <p
           dir={isArabic ? "rtl" : "ltr"}
           className="mb-6 text-xs text-gray-400 sm:mb-8 sm:text-sm"
         >
-          {t("home")} &gt;{" "}
-          <span className="text-gray-600">{t("checkout")}</span>
+          {t("home") || "Home"} <span className="px-1">&gt;</span>
+          <span className="text-gray-600">{t("checkout") || "Checkout"}</span>
         </p>
 
-        {/* Heading */}
+        {/* PAGE TITLE */}
+
         <h1
           dir={isArabic ? "rtl" : "ltr"}
-          className="mb-5 text-2xl font-medium sm:mb-6 sm:text-3xl"
+          className="mb-6 text-2xl font-medium sm:text-3xl"
         >
-          {t("checkoutTitle")}
+          {t("checkoutTitle") || "Checkout"}
         </h1>
 
-        {/* Checkout Steps */}
+        {/* CHECKOUT STEPS */}
+
         <div className="mb-8 flex w-full justify-start sm:mb-12">
           <CheckoutStep step={step} />
         </div>
 
-        {/* Error Message */}
+        {/* ERROR MESSAGE */}
+
         {error && (
           <div
             dir={isArabic ? "rtl" : "ltr"}
-            className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-600 sm:mb-6 sm:p-4 sm:text-sm"
+            className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600"
           >
             {error}
           </div>
         )}
 
-        {/* Main Checkout Layout */}
+        {/* MAIN CONTENT */}
+
         <div className="flex min-w-0 flex-col items-start gap-8 lg:flex-row lg:gap-10 xl:gap-12">
           {/* LEFT SIDE */}
+
           <div className="w-full min-w-0 flex-1">
             {/* STEP 1: SHIPPING */}
+
             {step === 1 && (
               <ShippingForm
                 onNext={handleShippingNext}
@@ -226,6 +332,7 @@ const Checkout = () => {
             )}
 
             {/* STEP 2: PAYMENT */}
+
             {step === 2 && (
               <PaymentForm
                 onNext={() => {
@@ -239,47 +346,50 @@ const Checkout = () => {
               />
             )}
 
-            {/* STEP 3: REVIEW ORDER */}
+            {/* STEP 3: ORDER REVIEW */}
+
             {step === 3 && (
               <div className="w-full min-w-0">
-                {/* Back Button */}
+                {/* BACK BUTTON */}
+
                 <button
                   type="button"
                   onClick={() => {
                     setError("");
                     setStep(2);
                   }}
-                  className="mb-6 flex items-center gap-2 text-xs text-gray-400 transition hover:text-gray-600 sm:mb-8 sm:text-sm"
+                  className="mb-6 flex items-center gap-2 text-sm text-gray-400 transition hover:text-gray-700"
                 >
                   <span>←</span>
-                  <span dir={isArabic ? "rtl" : "ltr"}>{t("back")}</span>
+                  <span>{t("back") || "Back"}</span>
                 </button>
 
-                {/* Shipping Heading */}
+                {/* SHIPPING DETAILS */}
+
                 <h2
                   dir={isArabic ? "rtl" : "ltr"}
                   className="mb-5 flex items-center gap-2 text-lg font-medium sm:text-xl"
                 >
-                  <FaMapMarkerAlt className="shrink-0 text-[#421713]" />
-                  {t("shippingTo")}
+                  <FaMapMarkerAlt />
+                  {t("shippingTo") || "Shipping To"}
                 </h2>
 
-                {/* Shipping Address */}
                 {shipping && (
                   <div
                     dir={isArabic ? "rtl" : "ltr"}
-                    className="mb-6 break-words text-xs leading-7 text-gray-600 sm:mb-8 sm:text-sm"
+                    className="mb-8 break-words text-sm leading-7 text-gray-600"
                   >
                     <p>
                       {shipping.firstName} {shipping.lastName}
                     </p>
 
                     <p>{shipping.email}</p>
+
                     <p dir="ltr" className="text-left">
                       {shipping.phone}
                     </p>
 
-                    {shipping.address && <p>{shipping.address}</p>}
+                    <p>{shipping.address}</p>
 
                     <p>
                       {shipping.city}, {shipping.postalCode}
@@ -289,45 +399,56 @@ const Checkout = () => {
                   </div>
                 )}
 
-                {/* CART ITEMS */}
+                {/* ORDER ITEMS */}
+
                 <div className="mb-6 border-y border-gray-200 py-4">
-                  <h3
-                    dir={isArabic ? "rtl" : "ltr"}
-                    className="mb-3 text-sm font-semibold text-[#421713]"
-                  >
-                    {t("orderItems")} ({cart.length})
+                  <h3 className="mb-3 text-sm font-semibold text-[#421713]">
+                    {t("orderItems") || "Order Items"} ({cart.length})
                   </h3>
 
                   {cart.map((item) => {
-                    const selectedSize =
-                      item.selectedVariant?.options?.find(
-                        (option) => option.name?.toLowerCase() === "size",
-                      )?.value || item.size;
+                    const { size, color } = getVariantDetails(item);
 
                     return (
                       <div
                         key={item.cartItemId || item._id}
-                        className="flex items-start justify-between gap-3 py-3 text-xs sm:gap-4 sm:text-sm"
+                        className="flex items-start justify-between gap-4 border-b border-gray-100 py-4 last:border-0"
                       >
-                        <div
-                          dir={isArabic ? "rtl" : "ltr"}
-                          className="min-w-0 flex-1"
-                        >
-                          <p className="break-words font-medium text-gray-800">
-                            {item.name || item.productName || t("product")}
+                        {/* PRODUCT DETAILS */}
+
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words text-sm font-medium text-gray-800">
+                            {item.name || item.productName || "Product"}
                           </p>
 
-                          <p className="mt-1 text-[10px] text-gray-500 sm:text-xs">
-                            {t("quantity")}: {item.quantity}
-                            {selectedSize
-                              ? ` | ${t("size")}: ${selectedSize}`
-                              : ""}
+                          <p className="mt-1 text-xs text-gray-500">
+                            {t("quantity") || "Quantity"}: {item.quantity}
                           </p>
+
+                          {size && (
+                            <p className="mt-1 text-xs text-gray-500">
+                              {t("size") || "Size"}: {size}
+                            </p>
+                          )}
+
+                          {color && (
+                            <p className="mt-1 text-xs text-gray-500">
+                              {t("color") || "Color"}: {color}
+                            </p>
+                          )}
+
+                          {item.selectedVariant?.sku && (
+                            <p className="mt-1 text-[10px] text-gray-400">
+                              SKU: {item.selectedVariant.sku}
+                            </p>
+                          )}
                         </div>
+
+                        {/* PRICE */}
 
                         <p
                           dir="ltr"
-                          className="shrink-0 whitespace-nowrap text-gray-700"
+                          className="shrink-0 whitespace-nowrap text-sm font-medium text-[#421713]"
                         >
                           {formatPrice(
                             Number(item.price) * Number(item.quantity),
@@ -338,32 +459,33 @@ const Checkout = () => {
                   })}
                 </div>
 
-                {/* PLACE ORDER */}
+                {/* PLACE ORDER BUTTON */}
+
                 <button
                   type="button"
                   onClick={handlePlaceOrder}
                   disabled={isLoading || cart.length === 0}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-yellow-400 px-3 text-xs font-semibold tracking-wide text-black transition hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-[#FFC400] px-4 text-sm font-semibold tracking-wide text-black transition hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span dir={isArabic ? "rtl" : "ltr"}>
-                    {isLoading ? t("redirectingToStripe") : t("placeOrder")}
-                  </span>
+                  {isLoading
+                    ? "Redirecting to Stripe..."
+                    : t("placeOrder") || "Place Order"}
 
                   <span>🔒</span>
                 </button>
 
-                {/* Secure Payment Message */}
-                <p
-                  dir={isArabic ? "rtl" : "ltr"}
-                  className="mt-4 text-center text-[10px] text-gray-400 sm:text-xs"
-                >
-                  {t("securePaymentPoweredByStripe")}
+                {/* SECURE PAYMENT */}
+
+                <p className="mt-4 text-center text-xs text-gray-400">
+                  {t("securePaymentPoweredByStripe") ||
+                    "Secure payment powered by Stripe"}
                 </p>
               </div>
             )}
           </div>
 
-          {/* RIGHT SIDE - ORDER SUMMARY */}
+          {/* RIGHT SIDE: ORDER SUMMARY */}
+
           <div className="w-full min-w-0 lg:sticky lg:top-6 lg:w-[320px] lg:flex-none xl:w-[350px]">
             <OrderSummery />
           </div>

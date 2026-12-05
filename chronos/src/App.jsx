@@ -26,7 +26,10 @@ import PaymentSuccess from "./Pages/PaymentSuccess";
 
 import { useLanguage } from "./Context/LanguageContext";
 
-// Main Layout
+// ========================================
+// MAIN LAYOUT
+// ========================================
+
 const Layout = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -119,7 +122,10 @@ const Layout = () => {
   );
 };
 
-// Router
+// ========================================
+// ROUTER
+// ========================================
+
 const router = createBrowserRouter([
   {
     path: "/",
