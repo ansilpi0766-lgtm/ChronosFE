@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import axios from "axios";
 import { useCart } from "../../Context/CartContext";
 import { useLanguage } from "../../Context/LanguageContext";
+import { api } from "../../Services/api";
 
 import {
   Heart,
@@ -17,8 +17,6 @@ import {
   ArrowRight,
   Check,
 } from "lucide-react";
-
-const API_URL = "https://chronosbe.onrender.com/api/v1";
 
 // IMAGE URL
 const getImageUrl = (image) => {
@@ -301,7 +299,8 @@ const ProductDetails = () => {
         setCartMessageType("");
         setRelatedProducts([]);
 
-        const response = await axios.get(`${API_URL}/products/${id}`);
+        // FETCH SINGLE PRODUCT USING SHARED API
+        const response = await api.get(`/products/${id}`);
 
         const data = response.data;
 
@@ -362,9 +361,9 @@ const ProductDetails = () => {
 
         setSelectedImage(firstVariantImages[0] || mainImages[0] || "");
 
-        // RELATED PRODUCTS
+        // RELATED PRODUCTS USING SHARED API
         try {
-          const productsResponse = await axios.get(`${API_URL}/products`);
+          const productsResponse = await api.get("/products");
 
           const productsData = productsResponse.data;
 
