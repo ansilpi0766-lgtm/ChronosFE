@@ -17,7 +17,7 @@ const ProductGrid = ({
     setVisibleCount(4);
   }, [products, activeGender, activeCollection]);
 
-  // LOADING STATE
+  // LOADING
   if (loading) {
     return (
       <div className="flex min-h-[250px] w-full items-center justify-center px-4">
@@ -28,7 +28,7 @@ const ProductGrid = ({
     );
   }
 
-  // ERROR STATE
+  // ERROR
   if (error) {
     return (
       <div className="flex min-h-[250px] w-full items-center justify-center px-4">
@@ -37,7 +37,7 @@ const ProductGrid = ({
     );
   }
 
-  // FILTER DATA MESSAGES
+  // FILTER MESSAGES
   const missingDataMessage =
     activeGender !== "All"
       ? t("genderFilteringMessage")
@@ -56,10 +56,10 @@ const ProductGrid = ({
         </p>
       </div>
 
-      {/* PRODUCT GRID */}
+      {/* PRODUCTS */}
       {products.length > 0 ? (
         <>
-          <div className="grid grid-cols-1 gap-4 p-3 min-[420px]:grid-cols-2 sm:gap-5 sm:p-4 md:gap-6 md:p-5 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="grid w-full min-w-0 grid-cols-2 gap-2 p-2 sm:gap-5 sm:p-4 md:gap-6 md:p-5 lg:grid-cols-2 xl:grid-cols-3">
             {products.slice(0, visibleCount).map((product) => (
               <ProductCard key={product._id || product.id} product={product} />
             ))}

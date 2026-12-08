@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaMapMarkerAlt } from "react-icons/fa";
+import { X } from "lucide-react";
 
 import CheckoutStep from "../Components/Components/CheckoutStep";
 import ShippingForm from "../Components/Components/ShippingForm";
@@ -19,7 +20,7 @@ const normalize = (value) =>
 const Checkout = () => {
   const navigate = useNavigate();
 
-  const { cart } = useCart();
+  const { cart, removeFromCart } = useCart();
   const { t, isArabic } = useLanguage();
 
   const [step, setStep] = useState(() => {
@@ -37,10 +38,7 @@ const Checkout = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // ========================================
   // SAVE CHECKOUT DATA
-  // ========================================
-
   useEffect(() => {
     sessionStorage.setItem("checkoutStep", String(step));
   }, [step]);
@@ -51,20 +49,14 @@ const Checkout = () => {
     }
   }, [shipping]);
 
-  // ========================================
   // PRICE FORMAT
-  // ========================================
-
   const formatPrice = (price) =>
     new Intl.NumberFormat("en-AE", {
       style: "currency",
       currency: "AED",
     }).format(Number(price) || 0);
 
-  // ========================================
   // SHIPPING NEXT
-  // ========================================
-
   const handleShippingNext = () => {
     if (!shipping) {
       setError(
@@ -78,16 +70,19 @@ const Checkout = () => {
     setStep(2);
   };
 
-  // ========================================
-  // PLACE ORDER / STRIPE CHECKOUT
-  // ========================================
+  // REMOVE PRODUCT FROM CART
+  const handleRemoveProduct = (cartItemId) => {
+    removeFromCart(cartItemId);
 
+    setError("");
+  };
+
+  // PLACE ORDER / STRIPE CHECKOUT
   const handlePlaceOrder = async () => {
     if (isLoading) return;
 
     setError("");
 
-    // Check shipping
     if (!shipping) {
       setError(
         t("pleaseCompleteShippingDetails") ||
@@ -97,13 +92,11 @@ const Checkout = () => {
       return;
     }
 
-    // Check cart
     if (!cart || cart.length === 0) {
       setError(t("cartEmptyError") || "Your cart is empty.");
       return;
     }
 
-    // Check authentication
     const token = localStorage.getItem("token");
 
     if (!token) {
@@ -120,10 +113,6 @@ const Checkout = () => {
 
     try {
       setIsLoading(true);
-
-      // ========================================
-      // PREPARE PRODUCTS
-      // ========================================
 
       const products = cart.map((item) => {
         const selectedVariant = item.selectedVariant || null;
@@ -142,7 +131,6 @@ const Checkout = () => {
             ["color", "colour"].includes(normalize(option.name)),
           )?.value || "";
 
-        // Product with variants must have a selection.
         const hasVariants =
           Array.isArray(item.variants) && item.variants.length > 0;
 
@@ -164,12 +152,7 @@ const Checkout = () => {
         };
       });
 
-      console.log("========== CHECKOUT PRODUCTS ==========");
-      console.log(JSON.stringify(products, null, 2));
-
-      // ========================================
-      // SHIPPING ADDRESS
-      // ========================================
+      console.log("CHECKOUT PRODUCTS:", products);
 
       const shippingAddress = [
         shipping.firstName,
@@ -188,10 +171,6 @@ const Checkout = () => {
         throw new Error("Please enter a valid shipping address.");
       }
 
-      // ========================================
-      // CREATE STRIPE SESSION
-      // ========================================
-
       const response = await api.post("/payments/create-checkout-session", {
         products,
         shippingAddress,
@@ -203,14 +182,9 @@ const Checkout = () => {
         throw new Error("Stripe checkout URL was not received.");
       }
 
-      // Redirect to Stripe
       window.location.assign(response.data.url);
     } catch (err) {
-      console.error("========== STRIPE CHECKOUT ERROR ==========");
-
-      console.error("Status:", err.response?.status);
-      console.error("Backend response:", err.response?.data);
-      console.error("Error:", err.message);
+      console.error("STRIPE CHECKOUT ERROR:", err);
 
       setError(
         err.response?.data?.message ||
@@ -222,10 +196,7 @@ const Checkout = () => {
     }
   };
 
-  // ========================================
   // STRIPE RETURN HANDLING
-  // ========================================
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
 
@@ -247,10 +218,7 @@ const Checkout = () => {
     }
   }, [navigate, t]);
 
-  // ========================================
-  // DISPLAY VARIANT INFORMATION
-  // ========================================
-
+  // VARIANT DETAILS
   const getVariantDetails = (item) => {
     const options = item.selectedVariant?.options || item.variantOptions || [];
 
@@ -267,43 +235,36 @@ const Checkout = () => {
     return { size, color };
   };
 
-  // ========================================
-  // JSX
-  // ========================================
-
   return (
     <div
       dir="ltr"
-      className="min-h-screen w-full overflow-x-hidden bg-white px-4 py-8 text-[#421713] sm:px-6 sm:py-10 md:py-12"
+      className="min-h-screen w-full overflow-x-hidden bg-[#FFFDF8] px-4 py-8 text-[#421713] sm:px-6 sm:py-10 md:py-12"
     >
       <div className="mx-auto w-full max-w-6xl">
         {/* BREADCRUMB */}
-
         <p
           dir={isArabic ? "rtl" : "ltr"}
           className="mb-6 text-xs text-gray-400 sm:mb-8 sm:text-sm"
         >
-          {t("home") || "Home"} <span className="px-1">&gt;</span>
+          {t("home") || "Home"}
+          <span className="px-1">&gt;</span>
           <span className="text-gray-600">{t("checkout") || "Checkout"}</span>
         </p>
 
         {/* PAGE TITLE */}
-
         <h1
           dir={isArabic ? "rtl" : "ltr"}
           className="mb-6 text-2xl font-medium sm:text-3xl"
         >
-          {t("checkoutTitle") || "Checkout"}
+          {t("checkoutTitle") || "Secure Checkout"}
         </h1>
 
         {/* CHECKOUT STEPS */}
-
         <div className="mb-8 flex w-full justify-start sm:mb-12">
           <CheckoutStep step={step} />
         </div>
 
         {/* ERROR MESSAGE */}
-
         {error && (
           <div
             dir={isArabic ? "rtl" : "ltr"}
@@ -313,14 +274,11 @@ const Checkout = () => {
           </div>
         )}
 
-        {/* MAIN CONTENT */}
-
-        <div className="flex min-w-0 flex-col items-start gap-8 lg:flex-row lg:gap-10 xl:gap-12">
+        {/* MAIN LAYOUT */}
+        <div className="flex min-w-0 flex-col items-start gap-8 lg:flex-row lg:gap-8 xl:gap-12">
           {/* LEFT SIDE */}
-
           <div className="w-full min-w-0 flex-1">
             {/* STEP 1: SHIPPING */}
-
             {step === 1 && (
               <ShippingForm
                 onNext={handleShippingNext}
@@ -332,7 +290,6 @@ const Checkout = () => {
             )}
 
             {/* STEP 2: PAYMENT */}
-
             {step === 2 && (
               <PaymentForm
                 onNext={() => {
@@ -346,12 +303,10 @@ const Checkout = () => {
               />
             )}
 
-            {/* STEP 3: ORDER REVIEW */}
-
+            {/* STEP 3: REVIEW */}
             {step === 3 && (
               <div className="w-full min-w-0">
                 {/* BACK BUTTON */}
-
                 <button
                   type="button"
                   onClick={() => {
@@ -365,102 +320,166 @@ const Checkout = () => {
                 </button>
 
                 {/* SHIPPING DETAILS */}
-
-                <h2
-                  dir={isArabic ? "rtl" : "ltr"}
-                  className="mb-5 flex items-center gap-2 text-lg font-medium sm:text-xl"
-                >
-                  <FaMapMarkerAlt />
-                  {t("shippingTo") || "Shipping To"}
-                </h2>
-
-                {shipping && (
-                  <div
+                <div className="mb-6 rounded-xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+                  <h2
                     dir={isArabic ? "rtl" : "ltr"}
-                    className="mb-8 break-words text-sm leading-7 text-gray-600"
+                    className="mb-5 flex items-center gap-3 border-b border-gray-100 pb-4 text-lg font-semibold sm:text-xl"
                   >
-                    <p>
-                      {shipping.firstName} {shipping.lastName}
-                    </p>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF4E8]">
+                      <FaMapMarkerAlt />
+                    </span>
+                    {t("shippingTo") || "Shipping To"}
+                  </h2>
 
-                    <p>{shipping.email}</p>
-
-                    <p dir="ltr" className="text-left">
-                      {shipping.phone}
-                    </p>
-
-                    <p>{shipping.address}</p>
-
-                    <p>
-                      {shipping.city}, {shipping.postalCode}
-                    </p>
-
-                    <p>{shipping.country}</p>
-                  </div>
-                )}
-
-                {/* ORDER ITEMS */}
-
-                <div className="mb-6 border-y border-gray-200 py-4">
-                  <h3 className="mb-3 text-sm font-semibold text-[#421713]">
-                    {t("orderItems") || "Order Items"} ({cart.length})
-                  </h3>
-
-                  {cart.map((item) => {
-                    const { size, color } = getVariantDetails(item);
-
-                    return (
-                      <div
-                        key={item.cartItemId || item._id}
-                        className="flex items-start justify-between gap-4 border-b border-gray-100 py-4 last:border-0"
-                      >
-                        {/* PRODUCT DETAILS */}
-
-                        <div className="min-w-0 flex-1">
-                          <p className="break-words text-sm font-medium text-gray-800">
-                            {item.name || item.productName || "Product"}
-                          </p>
-
-                          <p className="mt-1 text-xs text-gray-500">
-                            {t("quantity") || "Quantity"}: {item.quantity}
-                          </p>
-
-                          {size && (
-                            <p className="mt-1 text-xs text-gray-500">
-                              {t("size") || "Size"}: {size}
-                            </p>
-                          )}
-
-                          {color && (
-                            <p className="mt-1 text-xs text-gray-500">
-                              {t("color") || "Color"}: {color}
-                            </p>
-                          )}
-
-                          {item.selectedVariant?.sku && (
-                            <p className="mt-1 text-[10px] text-gray-400">
-                              SKU: {item.selectedVariant.sku}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* PRICE */}
-
-                        <p
-                          dir="ltr"
-                          className="shrink-0 whitespace-nowrap text-sm font-medium text-[#421713]"
-                        >
-                          {formatPrice(
-                            Number(item.price) * Number(item.quantity),
-                          )}
+                  {shipping && (
+                    <div
+                      dir={isArabic ? "rtl" : "ltr"}
+                      className="grid grid-cols-1 gap-x-8 gap-y-4 text-sm sm:grid-cols-2"
+                    >
+                      <div>
+                        <p className="text-xs text-gray-400">Full Name</p>
+                        <p className="mt-1 font-medium text-gray-800">
+                          {shipping.firstName} {shipping.lastName}
                         </p>
                       </div>
-                    );
-                  })}
+
+                      <div>
+                        <p className="text-xs text-gray-400">Email Address</p>
+                        <p className="mt-1 break-all font-medium text-gray-800">
+                          {shipping.email}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-xs text-gray-400">Phone Number</p>
+                        <p className="mt-1 font-medium text-gray-800">
+                          {shipping.phone}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-xs text-gray-400">Country</p>
+                        <p className="mt-1 font-medium text-gray-800">
+                          {shipping.country}
+                        </p>
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <p className="text-xs text-gray-400">
+                          Delivery Address
+                        </p>
+                        <p className="mt-1 break-words font-medium text-gray-800">
+                          {shipping.address}
+                        </p>
+                        <p className="mt-1 text-gray-500">
+                          {shipping.city}, {shipping.postalCode}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* PLACE ORDER BUTTON */}
+                {/* ORDER ITEMS */}
+                <div className="mb-6 rounded-xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+                  <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-4">
+                    <div>
+                      <h3 className="text-lg font-semibold text-[#421713]">
+                        {t("orderItems") || "Order Items"}
+                      </h3>
+                      <p className="mt-1 text-xs text-gray-400">
+                        {cart.length}{" "}
+                        {cart.length === 1 ? "product" : "products"} selected
+                      </p>
+                    </div>
+                  </div>
 
+                  {cart.length === 0 ? (
+                    <div className="py-8 text-center">
+                      <p className="text-sm text-gray-500">
+                        {t("emptyCart") || "Your cart is empty."}
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={() => navigate("/Collection")}
+                        className="mt-4 rounded-lg bg-[#421713] px-5 py-2.5 text-sm font-semibold text-white"
+                      >
+                        Continue Shopping
+                      </button>
+                    </div>
+                  ) : (
+                    cart.map((item) => {
+                      const { size, color } = getVariantDetails(item);
+
+                      return (
+                        <div
+                          key={item.cartItemId || item._id}
+                          className="flex items-center gap-4 border-b border-gray-100 py-5 last:border-0"
+                        >
+                          {/* PRODUCT DETAILS */}
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words text-sm font-semibold text-gray-800">
+                              {item.name || item.productName || "Product"}
+                            </p>
+
+                            {item.brand && (
+                              <p className="mt-1 text-xs text-gray-400">
+                                {item.brand}
+                              </p>
+                            )}
+
+                            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">
+                              <span>
+                                {t("quantity") || "Quantity"}: {item.quantity}
+                              </span>
+
+                              {size && (
+                                <span>
+                                  {t("size") || "Size"}: {size}
+                                </span>
+                              )}
+
+                              {color && (
+                                <span>
+                                  {t("color") || "Color"}: {color}
+                                </span>
+                              )}
+                            </div>
+
+                            {item.selectedVariant?.sku && (
+                              <p className="mt-1 text-[10px] text-gray-400">
+                                SKU: {item.selectedVariant.sku}
+                              </p>
+                            )}
+                          </div>
+
+                          {/* PRICE */}
+                          <p
+                            dir="ltr"
+                            className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#421713]"
+                          >
+                            {formatPrice(
+                              Number(item.price) * Number(item.quantity),
+                            )}
+                          </p>
+
+                          {/* REMOVE BUTTON - ONLY HERE */}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveProduct(item.cartItemId)}
+                            aria-label={`Remove ${item.name || "product"} from cart`}
+                            title="Remove product"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-200 text-gray-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* PLACE ORDER */}
                 <button
                   type="button"
                   onClick={handlePlaceOrder}
@@ -470,11 +489,8 @@ const Checkout = () => {
                   {isLoading
                     ? "Redirecting to Stripe..."
                     : t("placeOrder") || "Place Order"}
-
                   <span>🔒</span>
                 </button>
-
-                {/* SECURE PAYMENT */}
 
                 <p className="mt-4 text-center text-xs text-gray-400">
                   {t("securePaymentPoweredByStripe") ||
@@ -484,9 +500,8 @@ const Checkout = () => {
             )}
           </div>
 
-          {/* RIGHT SIDE: ORDER SUMMARY */}
-
-          <div className="w-full min-w-0 lg:sticky lg:top-6 lg:w-[320px] lg:flex-none xl:w-[350px]">
+          {/* RIGHT SIDE: CENTRED ORDER SUMMARY */}
+          <div className="w-full min-w-0 lg:w-[320px] lg:flex-none lg:self-center xl:w-[350px]">
             <OrderSummery />
           </div>
         </div>

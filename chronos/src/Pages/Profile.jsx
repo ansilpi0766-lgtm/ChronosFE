@@ -12,11 +12,19 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { api } from "../Services/api";
+import { useCart } from "../Context/CartContext";
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { clearCart } = useCart();
 
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "{}");
+    } catch {
+      return {};
+    }
+  });
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,11 +42,9 @@ const Profile = () => {
       setError("");
 
       const response = await api.get("/orders/my-orders");
-
       setOrders(response.data.orders || []);
     } catch (err) {
       console.error("Failed to fetch orders:", err);
-
       setError(err.response?.data?.message || "Unable to load your orders.");
     } finally {
       setLoading(false);
@@ -49,11 +55,20 @@ const Profile = () => {
     fetchOrders();
   }, []);
 
+  // LOGOUT
   const handleLogout = () => {
+    // Clear cart from React state and localStorage
+    clearCart();
+
+    // Remove customer login details
     localStorage.removeItem("token");
     localStorage.removeItem("user");
 
+    setUser({});
+
     toast.success("Logged out successfully!");
+
+    // Redirect to login page
     navigate("/login", { replace: true });
   };
 
@@ -61,16 +76,12 @@ const Profile = () => {
     switch (status?.toLowerCase()) {
       case "delivered":
         return "bg-green-100 text-green-700";
-
       case "shipped":
         return "bg-blue-100 text-blue-700";
-
       case "processing":
         return "bg-yellow-100 text-yellow-700";
-
       case "cancelled":
         return "bg-red-100 text-red-700";
-
       default:
         return "bg-gray-100 text-gray-700";
     }

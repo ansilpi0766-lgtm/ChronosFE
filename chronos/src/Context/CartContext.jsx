@@ -32,23 +32,48 @@ const getCartItemId = (product) => {
   return `${product._id}-${variantId}`;
 };
 
-export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState(() => {
-    try {
-      const savedCart = localStorage.getItem("chronosCart");
-      return savedCart ? JSON.parse(savedCart) : [];
-    } catch {
+// Load the cart only when a customer is logged in
+const getInitialCart = () => {
+  try {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      localStorage.removeItem("chronosCart");
       return [];
     }
-  });
 
-  // Save cart to localStorage
+    const savedCart = localStorage.getItem("chronosCart");
+    return savedCart ? JSON.parse(savedCart) : [];
+  } catch (error) {
+    console.error("Error loading cart:", error);
+    localStorage.removeItem("chronosCart");
+    return [];
+  }
+};
+
+export const CartProvider = ({ children }) => {
+  const [cart, setCart] = useState(getInitialCart);
+
+  // Save cart only when the customer is logged in.
+  // Otherwise, remove the saved cart.
   useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      localStorage.removeItem("chronosCart");
+      return;
+    }
+
     localStorage.setItem("chronosCart", JSON.stringify(cart));
   }, [cart]);
 
   // ADD TO CART
   const addToCart = (product, quantity = 1) => {
+    if (!localStorage.getItem("token")) {
+      toast.info("Please login to add products to your cart.");
+      return false;
+    }
+
     if (!product?._id) return false;
 
     const cartItemId = getCartItemId(product);
@@ -115,7 +140,7 @@ export const CartProvider = ({ children }) => {
     );
   };
 
-  // CLEAR CART AFTER VERIFIED PAYMENT
+  // CLEAR CART AFTER VERIFIED PAYMENT OR LOGOUT
   const clearCart = () => {
     setCart([]);
     localStorage.removeItem("chronosCart");

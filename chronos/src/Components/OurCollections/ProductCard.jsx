@@ -1,110 +1,291 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaRegHeart, FaShoppingBag } from "react-icons/fa";
+import { FaRegHeart, FaHeart, FaShoppingBag } from "react-icons/fa";
+import { X } from "lucide-react";
 import { useCart } from "../../Context/CartContext";
 import { toast } from "react-toastify";
+
+const getImageUrl = (product) => {
+  const rawImage = product.image || product.images?.[0];
+
+  if (!rawImage) return "";
+
+  if (typeof rawImage === "string") {
+    return rawImage;
+  }
+
+  return rawImage.url || rawImage.secure_url || rawImage.image || "";
+};
 
 const ProductCard = ({ product }) => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
 
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const [showBuyNowModal, setShowBuyNowModal] = useState(false);
+
   if (!product) return null;
 
-  const handleProductClick = () => {
-    if (!product._id) {
-      toast.error("Product ID not found!");
-      return;
-    }
+  const imageUrl = getImageUrl(product);
+  const price = Number(product.price || 0);
 
+  const formattedPrice = `AED ${price.toLocaleString("en-AE")}`;
+
+  const handleProductClick = () => {
+    if (!product._id) return;
     navigate(`/product/${product._id}`);
   };
 
-  const handleAddToCart = () => {
-    addToCart(product);
+  // Add to cart
+  const handleAddToCart = (event) => {
+    event.stopPropagation();
 
-    toast.success(`${product.name} added to cart!`, {
-      position: "top-right",
-      autoClose: 2000,
-      theme: "dark",
-    });
+    try {
+      addToCart(product);
+      toast.success("Product added to cart!");
+    } catch (error) {
+      console.error("Add to cart error:", error);
+      toast.error("Unable to add product to cart.");
+    }
   };
 
-  const handleBuyNow = () => {
-    addToCart(product);
-    navigate("/checkout");
+  // Open Buy Now popup
+  const handleBuyNow = (event) => {
+    event.stopPropagation();
+    setShowBuyNowModal(true);
   };
 
-  const productImage =
-    typeof product.image === "string"
-      ? product.image
-      : product.image?.url ||
-        product.image?.secure_url ||
-        product.images?.[0]?.url ||
-        product.images?.[0] ||
-        "";
+  // Continue to checkout
+  const handleContinueCheckout = () => {
+    try {
+      addToCart(product);
+      setShowBuyNowModal(false);
+      navigate("/checkout");
+    } catch (error) {
+      console.error("Buy now error:", error);
+      toast.error("Unable to proceed.");
+    }
+  };
 
-  const formatPrice = (price) => `AED ${Number(price).toLocaleString("en-AE")}`;
+  // Wishlist
+  const handleWishlist = (event) => {
+    event.stopPropagation();
+
+    setIsWishlisted((previous) => !previous);
+
+    if (!isWishlisted) {
+      toast.success("Added to wishlist!");
+    } else {
+      toast.info("Removed from wishlist.");
+    }
+  };
 
   return (
-    <div className="group min-w-0 border border-gray-200 bg-white transition-shadow duration-300 hover:shadow-md">
-      {/* PRODUCT IMAGE */}
-      <div className="relative h-[220px] xs:h-[240px] sm:h-[260px] md:h-[280px] lg:h-[300px] overflow-hidden bg-white">
-        <img
+    <>
+      <article className="group flex h-full min-w-0 flex-col overflow-hidden bg-white">
+        {/* PRODUCT IMAGE */}
+        <div
           onClick={handleProductClick}
-          src={productImage}
-          alt={product.name || "CHRONOS product"}
-          loading="lazy"
-          className="h-full w-full cursor-pointer object-contain p-3 sm:p-4 transition-transform duration-500 group-hover:scale-105"
-        />
-
-        {/* WISHLIST */}
-        <button
-          type="button"
-          onClick={() => toast.info("Wishlist feature coming soon!")}
-          aria-label="Add to wishlist"
-          className="absolute right-2 top-2 sm:right-3 sm:top-3 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white/90 text-lg sm:text-xl text-[#D9A900] shadow-sm transition hover:scale-110"
+          className="
+            relative aspect-[4/3] w-full cursor-pointer
+            overflow-hidden bg-[#F8F7F5]
+          "
         >
-          <FaRegHeart />
-        </button>
+          {imageUrl && !imageError ? (
+            <img
+              src={imageUrl}
+              alt={product.name || "CHRONOS product"}
+              loading="lazy"
+              onError={() => setImageError(true)}
+              className="
+                h-full w-full object-contain p-2
+                transition-transform duration-500
+                group-hover:scale-105 sm:p-4
+              "
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <span className="text-xs text-gray-400">Image unavailable</span>
+            </div>
+          )}
 
-        {/* ACTION BUTTONS */}
-        <div className="absolute bottom-2 sm:bottom-4 left-0 right-0 flex items-center justify-center gap-2 sm:gap-3 px-2 sm:px-4 opacity-100 translate-y-0 transition-all duration-300 sm:opacity-0 sm:translate-y-3 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-hover:pointer-events-auto">
-          {/* BUY NOW */}
+          {/* WISHLIST */}
           <button
             type="button"
-            onClick={handleBuyNow}
-            className="min-w-0 flex-1 bg-[#FFC900] py-2 sm:py-2.5 text-[10px] sm:text-xs font-semibold text-black transition hover:bg-[#e6b500]"
+            onClick={handleWishlist}
+            aria-label="Toggle wishlist"
+            className="
+              absolute right-2 top-2 z-10
+              flex h-8 w-8 items-center justify-center
+              rounded-full bg-white shadow-sm
+              transition hover:bg-[#421713] hover:text-white
+              sm:right-3 sm:top-3 sm:h-9 sm:w-9
+            "
           >
-            BUY NOW
-          </button>
-
-          {/* ADD TO CART */}
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            aria-label="Add to cart"
-            title="Add to Cart"
-            className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center bg-[#EEEEEE] text-[#421713] transition hover:bg-[#dddddd]"
-          >
-            <FaShoppingBag size={14} />
+            {isWishlisted ? (
+              <FaHeart className="text-sm text-red-500" />
+            ) : (
+              <FaRegHeart className="text-sm" />
+            )}
           </button>
         </div>
-      </div>
 
-      {/* PRODUCT INFORMATION */}
-      <div className="px-2 sm:px-3 py-3 sm:py-4 text-center">
-        <h3
-          onClick={handleProductClick}
-          className="cursor-pointer break-words text-sm sm:text-base tracking-wide text-[#222222] transition hover:text-[#8B6914] line-clamp-2"
+        {/* PRODUCT DETAILS */}
+        <div className="flex flex-1 flex-col items-center px-2 pb-3 pt-4 text-center sm:px-3 sm:pb-4">
+          {/* PRODUCT NAME */}
+          <h3
+            onClick={handleProductClick}
+            className="
+              flex min-h-[42px] w-full cursor-pointer
+              items-center justify-center
+              text-center text-[11px] font-medium leading-5
+              text-[#421713] transition hover:text-[#a17b32]
+              sm:min-h-[48px] sm:text-sm
+            "
+          >
+            {product.name || "Untitled Product"}
+          </h3>
+
+          {/* PRICE */}
+          <p className="mt-2 w-full text-center text-xs font-semibold text-[#421713] sm:text-sm">
+            {formattedPrice}
+          </p>
+
+          {/* ACTION BUTTONS */}
+          <div className="mt-auto flex w-full items-center justify-center gap-2 pt-4">
+            {/* BUY NOW */}
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              className="
+                flex min-h-[40px] flex-1 items-center justify-center
+                bg-[#f2c035] px-2 py-2
+                text-[9px] font-semibold tracking-wide text-black
+                transition duration-300
+                hover:bg-black hover:text-white sm:text-[10px]
+              "
+            >
+              BUY NOW
+            </button>
+
+            {/* ADD TO CART ICON */}
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              aria-label="Add to cart"
+              title="Add to cart"
+              className="
+                flex h-10 w-10 shrink-0 items-center justify-center
+                border border-[#421713] text-[#421713]
+                transition duration-300
+                hover:bg-[#421713] hover:text-white
+              "
+            >
+              <FaShoppingBag className="text-sm" />
+            </button>
+          </div>
+        </div>
+      </article>
+
+      {/* BUY NOW POPUP */}
+      {showBuyNowModal && (
+        <div
+          className="
+            fixed inset-0 z-[200]
+            flex items-center justify-center
+            bg-black/50 p-4 backdrop-blur-[2px]
+          "
+          onClick={() => setShowBuyNowModal(false)}
         >
-          {product.name}
-        </h3>
+          <div
+            className="
+              relative w-full max-w-[420px]
+              bg-white p-5 shadow-2xl
+              sm:p-7
+            "
+            onClick={(event) => event.stopPropagation()}
+          >
+            {/* CLOSE BUTTON */}
+            <button
+              type="button"
+              onClick={() => setShowBuyNowModal(false)}
+              aria-label="Close popup"
+              className="
+                absolute right-4 top-4
+                flex h-8 w-8 items-center justify-center
+                text-gray-500 transition hover:bg-gray-100
+                hover:text-[#421713]
+              "
+            >
+              <X size={20} />
+            </button>
 
-        <p className="mt-2 text-sm sm:text-base font-semibold text-gray-600">
-          {formatPrice(product.price)}
-        </p>
-      </div>
-    </div>
+            <p className="text-center text-[10px] font-semibold tracking-[3px] text-[#a17b32]">
+              CHRONOS
+            </p>
+
+            <h2 className="mt-3 text-center text-xl font-semibold text-[#421713]">
+              Ready to purchase?
+            </h2>
+
+            <p className="mt-2 text-center text-sm text-gray-500">
+              Review your selected product before continuing.
+            </p>
+
+            {/* PRODUCT DETAILS */}
+            <div className="mt-6 flex items-center gap-4 border-y border-gray-100 py-4">
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center bg-[#F8F7F5]">
+                {imageUrl && !imageError ? (
+                  <img
+                    src={imageUrl}
+                    alt={product.name}
+                    className="h-full w-full object-contain p-2"
+                  />
+                ) : (
+                  <span className="text-xs text-gray-400">No image</span>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-medium text-[#421713]">
+                  {product.name}
+                </h3>
+
+                <p className="mt-2 text-sm font-semibold text-[#421713]">
+                  {formattedPrice}
+                </p>
+              </div>
+            </div>
+
+            {/* POPUP ACTIONS */}
+            <button
+              type="button"
+              onClick={handleContinueCheckout}
+              className="
+                mt-6 flex min-h-[46px] w-full items-center
+                justify-center bg-[#f2c035] px-4 py-3
+                text-xs font-semibold tracking-wider text-black
+                transition hover:bg-[#421713] hover:text-white
+              "
+            >
+              CONTINUE TO CHECKOUT
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowBuyNowModal(false)}
+              className="
+                mt-3 w-full py-2 text-xs font-medium
+                text-gray-500 transition hover:text-[#421713]
+              "
+            >
+              CONTINUE SHOPPING
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 
