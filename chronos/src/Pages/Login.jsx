@@ -7,7 +7,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Redirect after successful login
+  // Redirect to checkout after login if required
   const redirectTo = location.state?.from || "/";
 
   const [formData, setFormData] = useState({
@@ -18,28 +18,66 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (loading) return;
+
     try {
       setLoading(true);
 
-      const response = await api.post("/auth/login", formData);
+      const response = await api.post("/auth/login", {
+        email: formData.email.trim(),
+        password: formData.password,
+      });
 
-      localStorage.setItem("token", response.data.token);
-      localStorage.setItem("user", JSON.stringify(response.data.user));
+      const token = response.data?.token;
+      const user = response.data?.user;
+
+      if (!token) {
+        throw new Error(
+          "Authentication token was not received from the server.",
+        );
+      }
+
+      // Save fresh login credentials
+      localStorage.setItem("token", token);
+
+      if (user) {
+        localStorage.setItem("user", JSON.stringify(user));
+      }
+
+      // Verify token was saved
+      const savedToken = localStorage.getItem("token");
+
+      if (!savedToken) {
+        throw new Error("Unable to save authentication token.");
+      }
+
+      console.log("LOGIN SUCCESS");
+      console.log("Token saved:", !!savedToken);
+      console.log("User:", user);
 
       toast.success("Login successful!");
 
-      navigate(redirectTo, { replace: true });
+      // Return to previous page
+      navigate(redirectTo, {
+        replace: true,
+      });
     } catch (error) {
-      toast.error(error.response?.data?.message || "Login failed");
+      console.error("LOGIN ERROR:", error.response?.data || error);
+
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Login failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -47,7 +85,6 @@ const Login = () => {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center bg-[#FFFDF8] px-4 sm:px-6 py-10 sm:py-14 md:py-16">
-      {/* LOGIN CARD */}
       <div className="w-full max-w-md bg-white px-5 py-8 sm:px-8 sm:py-10 md:px-10 shadow-lg sm:shadow-xl rounded-lg sm:rounded-xl">
         {/* BRAND */}
         <h1 className="text-2xl sm:text-3xl font-bold text-[#421713] text-center tracking-[4px] sm:tracking-[5px]">
