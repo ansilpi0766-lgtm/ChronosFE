@@ -87,7 +87,7 @@ const CollectionSidebar = ({
           min="0"
           max="35000"
           step="100"
-          value={maxPrice}
+          value={Math.min(maxPrice, 35000)}
           onChange={(e) => onMaxPriceChange?.(Number(e.target.value))}
           className="h-1 w-full cursor-pointer accent-[#421713]"
         />

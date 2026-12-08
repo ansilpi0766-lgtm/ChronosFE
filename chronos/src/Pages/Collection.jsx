@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { SlidersHorizontal, X } from "lucide-react";
 
 import CollectionHeader from "../Components/OurCollections/CollectionHeader";
 import CollectionFilters from "../Components/OurCollections/CollectionFilters";
@@ -70,13 +71,24 @@ const Collection = () => {
   const [error, setError] = useState("");
 
   const [category, setCategory] = useState(urlCategory || "All Collections");
-
   const [gender, setGender] = useState(urlGender || "All");
 
   const [collection, setCollection] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("");
-  const [maxPrice, setMaxPrice] = useState(100000);
+  const [maxPrice, setMaxPrice] = useState(35000);
+
+  // Mobile filter drawer
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+  // Prevent background scrolling when mobile drawer is open
+  useEffect(() => {
+    document.body.style.overflow = showMobileFilters ? "hidden" : "";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [showMobileFilters]);
 
   // Synchronize URL filters
   useEffect(() => {
@@ -132,6 +144,12 @@ const Collection = () => {
     setGender(value);
   };
 
+  // Reset sidebar filters
+  const handleResetFilters = () => {
+    setCollection("");
+    setMaxPrice(35000);
+  };
+
   // Filter products
   const filteredProducts = useMemo(() => {
     let result = [...products];
@@ -146,14 +164,12 @@ const Collection = () => {
       result = result.filter((product) => genderMatches(product, gender));
     }
 
-    // New Arrivals
     if (collection === "New Arrivals") {
       result.sort(
         (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
       );
     }
 
-    // Featured
     if (collection === "Featured") {
       result = result.filter(
         (product) =>
@@ -161,7 +177,6 @@ const Collection = () => {
       );
     }
 
-    // Best Sellers
     if (collection === "Best Sellers") {
       result = result.filter(
         (product) =>
@@ -222,10 +237,9 @@ const Collection = () => {
       {/* Collection Header */}
       <CollectionHeader />
 
-      {/* Responsive Collection Layout */}
       <div className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[25%_minmax(0,1fr)]">
-        {/* Sidebar */}
-        <aside className="w-full min-w-0 border-b border-gray-200 lg:border-b-0 lg:border-r">
+        {/* DESKTOP SIDEBAR */}
+        <aside className="hidden w-full min-w-0 border-r border-gray-200 lg:block">
           <CollectionSidebar
             activeCollection={collection}
             onCollectionChange={setCollection}
@@ -234,9 +248,20 @@ const Collection = () => {
           />
         </aside>
 
-        {/* Products Section */}
+        {/* PRODUCTS SECTION */}
         <main className="w-full min-w-0">
-          {/* Filters */}
+          {/* MOBILE FILTER BUTTON */}
+          <div className="flex justify-end border-b border-gray-200 px-6 py-5 lg:hidden">
+            <button
+              onClick={() => setShowMobileFilters(true)}
+              className="flex items-center gap-3 rounded-lg border border-gray-300 px-6 py-3 text-base font-medium text-black transition hover:border-[#421713]"
+            >
+              <SlidersHorizontal size={21} />
+              Filters
+            </button>
+          </div>
+
+          {/* COLLECTION FILTERS */}
           <div className="w-full min-w-0">
             <CollectionFilters
               activeCategory={category}
@@ -248,7 +273,7 @@ const Collection = () => {
             />
           </div>
 
-          {/* Product Grid */}
+          {/* PRODUCT GRID */}
           <div className="w-full min-w-0">
             <ProductGrid
               products={filteredProducts}
@@ -260,6 +285,62 @@ const Collection = () => {
           </div>
         </main>
       </div>
+
+      {/* MOBILE FILTER DRAWER */}
+      {showMobileFilters && (
+        <div className="fixed inset-0 z-[100] lg:hidden">
+          {/* BACKDROP */}
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={() => setShowMobileFilters(false)}
+          />
+
+          {/* DRAWER */}
+          <div className="absolute right-0 top-0 flex h-full w-[88%] max-w-[400px] flex-col bg-white shadow-2xl">
+            {/* DRAWER HEADER */}
+            <div className="flex items-center justify-between border-b border-gray-200 px-5 py-5">
+              <h2 className="text-lg font-semibold tracking-widest text-[#421713]">
+                FILTERS
+              </h2>
+
+              <button
+                onClick={() => setShowMobileFilters(false)}
+                className="rounded-full p-2 transition hover:bg-gray-100"
+                aria-label="Close filters"
+              >
+                <X size={25} />
+              </button>
+            </div>
+
+            {/* DRAWER CONTENT */}
+            <div className="flex-1 overflow-y-auto">
+              <CollectionSidebar
+                activeCollection={collection}
+                onCollectionChange={setCollection}
+                maxPrice={maxPrice}
+                onMaxPriceChange={setMaxPrice}
+              />
+            </div>
+
+            {/* DRAWER FOOTER */}
+            <div className="flex gap-3 border-t border-gray-200 bg-white p-4">
+              <button
+                onClick={handleResetFilters}
+                className="flex-1 rounded-md border border-[#421713] py-3 text-sm font-medium text-[#421713] transition hover:bg-gray-100"
+              >
+                Reset
+              </button>
+
+              <button
+                onClick={() => setShowMobileFilters(false)}
+                className="flex-1 rounded-md bg-[#421713] py-3 text-sm font-medium text-white transition hover:bg-[#5a211a]"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

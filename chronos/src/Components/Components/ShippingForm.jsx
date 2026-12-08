@@ -1,9 +1,15 @@
 import React, { useState } from "react";
 import { Truck } from "lucide-react";
+import { Country } from "country-state-city";
 import { useLanguage } from "../../Context/LanguageContext";
 
+// Get all countries and sort alphabetically
+const countries = Country.getAllCountries().sort((a, b) =>
+  a.name.localeCompare(b.name),
+);
+
 const ShippingForm = ({ onNext, onShippingChange }) => {
-  const { t, isArabic } = useLanguage();
+  const { t } = useLanguage();
 
   const [shipping, setShipping] = useState({
     firstName: "",
@@ -121,18 +127,22 @@ const ShippingForm = ({ onNext, onShippingChange }) => {
           className={inputClass}
         />
 
+        {/* All Countries Dropdown */}
         <select
           name="country"
           value={shipping.country}
           onChange={handleChange}
           autoComplete="country-name"
           required
-          className={`${inputClass} text-gray-600`}
+          className={`${inputClass} cursor-pointer text-gray-700`}
         >
           <option value="">{t("country")}</option>
-          <option value="India">{t("india")}</option>
-          <option value="USA">{t("usa")}</option>
-          <option value="UK">{t("uk")}</option>
+
+          {countries.map((country) => (
+            <option key={country.isoCode} value={country.name}>
+              {country.flag} {country.name}
+            </option>
+          ))}
         </select>
       </div>
 
