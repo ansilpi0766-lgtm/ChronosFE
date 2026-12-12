@@ -281,28 +281,36 @@ const ProductDetails = () => {
       ? getColorImage(selectedColorValue, selectedColorGroup.name)
       : "";
 
-  // GET IMAGES - ONE REPRESENTATIVE VARIANT PER COLOR
-  const variantImages = (() => {
-    if (!selectedColorGroup) {
-      return variants.flatMap((variant) => getVariantImages(variant));
+  // FILTER THE WHOLE GALLERY BY THE SELECTED COLOR
+  // When BLACK is selected, only images from BLACK variants are shown.
+  // When BLUE is selected, only images from BLUE variants are shown.
+  const productImages = (() => {
+    if (selectedColorGroup && selectedColorValue) {
+      const selectedColorVariants = variants.filter(
+        (variant) =>
+          getVariantOptionValue(variant, selectedColorGroup.name) ===
+          normalizeOptionValue(selectedColorValue),
+      );
+
+      const selectedColorImages = selectedColorVariants.flatMap((variant) =>
+        getVariantImages(variant),
+      );
+
+      if (selectedColorImages.length > 0) {
+        return [...new Set(selectedColorImages)];
+      }
     }
 
-    const seenColors = new Set();
+    // Fallback: show all variant images if no color is selected,
+    // or use the product-level images if variants have no images.
+    const allVariantImages = variants.flatMap((variant) =>
+      getVariantImages(variant),
+    );
 
-    return variants.flatMap((variant) => {
-      const color = getVariantOptionValue(variant, selectedColorGroup.name);
-
-      if (!color || seenColors.has(color)) return [];
-
-      seenColors.add(color);
-
-      return getVariantImages(variant);
-    });
+    return allVariantImages.length > 0
+      ? [...new Set(allVariantImages)]
+      : baseProductImages;
   })();
-
-  // USE VARIANT IMAGES WHEN AVAILABLE
-  const productImages =
-    variantImages.length > 0 ? [...new Set(variantImages)] : baseProductImages;
 
   // The main image is controlled by selectedImage.
   // Color/size selection and thumbnail clicks both update this state.
