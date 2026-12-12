@@ -80,6 +80,28 @@ const parseProductSizes = (size) => {
   return [];
 };
 
+// CHECK WHETHER PRODUCT IS A WATCH
+const isWatchCategory = (product) => {
+  const categoryName =
+    typeof product?.category === "object"
+      ? product?.category?.name || product?.category?.categoryName || ""
+      : product?.category || "";
+
+  const categoryText = [
+    categoryName,
+    product?.categoryName,
+    product?.subcategory,
+    product?.subCategory,
+    product?.collection,
+    product?.type,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  return /\b(watch|watches|wristwatch|wristwatches)\b/.test(categoryText);
+};
+
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -103,6 +125,9 @@ const ProductDetails = () => {
   const [cartMessageType, setCartMessageType] = useState("");
 
   const productName = product?.name || product?.productName || t("product");
+
+  // WATCH DETECTION
+  const isWatchProduct = isWatchCategory(product);
 
   // CART MESSAGE
   const showCartMessage = (message, type = "error") => {
@@ -204,9 +229,44 @@ const ProductDetails = () => {
     return Object.values(groups);
   }, [variants]);
 
+  // HIDE ONLY COLOR AND SIZE OPTIONS FOR WATCHES
+  const visibleOptionGroups = useMemo(() => {
+    if (!isWatchProduct) return optionGroups;
+
+    return optionGroups.filter(
+      (group) => !isColorOption(group.name) && !isSizeOption(group.name),
+    );
+  }, [optionGroups, isWatchProduct]);
+
   // SELECTED VARIANT
   const selectedVariant = useMemo(() => {
     if (!hasVariants) return null;
+
+    // WATCHES: automatically use an available variant.
+    // Color and Size are hidden, so they must not be required.
+    if (isWatchProduct) {
+      const matchingVariant = variants.find((variant) => {
+        if (getStockValue(variant) <= 0) return false;
+
+        return visibleOptionGroups.every((group) => {
+          const selectedValue =
+            selectedOptions[normalizeOptionName(group.name)];
+
+          if (!selectedValue) return true;
+
+          return (
+            getVariantOptionValue(variant, group.name) ===
+            normalizeOptionValue(selectedValue)
+          );
+        });
+      });
+
+      return (
+        matchingVariant ||
+        variants.find((variant) => getStockValue(variant) > 0) ||
+        null
+      );
+    }
 
     if (optionGroups.length === 0) {
       return (
@@ -237,7 +297,14 @@ const ProductDetails = () => {
         }),
       ) || null
     );
-  }, [variants, hasVariants, optionGroups, selectedOptions]);
+  }, [
+    variants,
+    hasVariants,
+    optionGroups,
+    visibleOptionGroups,
+    selectedOptions,
+    isWatchProduct,
+  ]);
 
   // STOCK
   const stock = hasVariants
@@ -275,17 +342,17 @@ const ProductDetails = () => {
 
     return "";
   };
+
   // IMAGE OF SELECTED COLOR
   const selectedColorImage =
     selectedColorGroup && selectedColorValue
       ? getColorImage(selectedColorValue, selectedColorGroup.name)
       : "";
 
-  // FILTER THE WHOLE GALLERY BY THE SELECTED COLOR
-  // When BLACK is selected, only images from BLACK variants are shown.
-  // When BLUE is selected, only images from BLUE variants are shown.
+  // FILTER GALLERY BY SELECTED COLOR
   const productImages = (() => {
-    if (selectedColorGroup && selectedColorValue) {
+    // Watches show all variant images because color selection is hidden.
+    if (!isWatchProduct && selectedColorGroup && selectedColorValue) {
       const selectedColorVariants = variants.filter(
         (variant) =>
           getVariantOptionValue(variant, selectedColorGroup.name) ===
@@ -301,8 +368,6 @@ const ProductDetails = () => {
       }
     }
 
-    // Fallback: show all variant images if no color is selected,
-    // or use the product-level images if variants have no images.
     const allVariantImages = variants.flatMap((variant) =>
       getVariantImages(variant),
     );
@@ -312,8 +377,7 @@ const ProductDetails = () => {
       : baseProductImages;
   })();
 
-  // The main image is controlled by selectedImage.
-  // Color/size selection and thumbnail clicks both update this state.
+  // MAIN IMAGE
   const activeMainImage = selectedImage || productImages[0] || "";
 
   // AED PRICE FORMAT
@@ -505,44 +569,15 @@ const ProductDetails = () => {
     });
 
     if (!(nextVariant.options || []).length) {
-      // UPDATE SELECTED OPTIONS
-      setSelectedOptions(nextOptions);
-
-      setQuantity(1);
-      setCartMessage("");
-      setCartMessageType("");
-
-      // CHANGE MAIN IMAGE WHEN COLOR CHANGES
-      if (isColorOption(groupName)) {
-        const variantImages = getVariantImages(nextVariant);
-
-        const colorImage = variantImages[0] || getColorImage(value, groupName);
-
-        if (colorImage) {
-          setSelectedImage(colorImage);
-        }
-
-        return;
-      }
-
-      // UPDATE IMAGE FOR OTHER OPTIONS
-      const nextImage = getVariantImages(nextVariant)[0];
-
-      if (nextImage) {
-        setSelectedImage(nextImage);
-      }
       nextOptions.__sku = nextVariant.sku;
     }
 
-    // UPDATE OPTIONS
     setSelectedOptions(nextOptions);
-
     setQuantity(1);
     setCartMessage("");
     setCartMessageType("");
 
-    // COLOR CHANGE: use the same exact image shown on that color's swatch.
-    // This keeps the main image in sync with the selected color.
+    // COLOR CHANGE
     if (isColorOption(groupName)) {
       const colorImage = getColorImage(value, groupName);
 
@@ -552,7 +587,7 @@ const ProductDetails = () => {
       }
     }
 
-    // For non-color option changes (for example size), use the selected variant image.
+    // OTHER OPTION CHANGE
     const nextVariantImages = getVariantImages(nextVariant);
     const nextImage = nextVariantImages[0] || baseProductImages[0] || "";
 
@@ -618,7 +653,8 @@ const ProductDetails = () => {
       return false;
     }
 
-    if (requiresSize && !selectedSize) {
+    // Watches do not require size selection.
+    if (!isWatchProduct && requiresSize && !selectedSize) {
       showCartMessage(t("pleaseSelectSize"));
       return false;
     }
@@ -649,7 +685,9 @@ const ProductDetails = () => {
       image: activeMainImage,
       images: productImages,
       price: Number(product.price),
-      size: hasVariants ? variantSize : selectedSize,
+
+      // Watches do not need a size in the cart.
+      size: isWatchProduct ? "" : hasVariants ? variantSize : selectedSize,
 
       selectedVariant: selectedVariant
         ? {
@@ -689,6 +727,10 @@ const ProductDetails = () => {
       showCartMessage(t("alreadyInCart"));
       return;
     }
+
+    // Start a fresh checkout at Shipping Information.
+    sessionStorage.setItem("checkoutStep", "1");
+    sessionStorage.removeItem("checkoutShipping");
 
     navigate("/checkout");
   };
@@ -759,7 +801,11 @@ const ProductDetails = () => {
 
           <span className="mx-2">›</span>
 
-          <span>{product.category || t("products")}</span>
+          <span>
+            {typeof product.category === "object"
+              ? product.category?.name || t("products")
+              : product.category || t("products")}
+          </span>
 
           <span className="mx-2">›</span>
 
@@ -896,9 +942,9 @@ const ProductDetails = () => {
             </p>
 
             {/* VARIANT OPTIONS */}
-            {hasVariants && optionGroups.length > 0 && (
+            {visibleOptionGroups.length > 0 && (
               <div className="mt-5 sm:mt-6 space-y-5 sm:space-y-6">
-                {optionGroups.map((group) => {
+                {visibleOptionGroups.map((group) => {
                   const selectedValue =
                     selectedOptions[normalizeOptionName(group.name)];
 
@@ -995,7 +1041,7 @@ const ProductDetails = () => {
             )}
 
             {/* NORMAL SIZE OPTIONS */}
-            {!hasVariants && requiresSize && (
+            {!isWatchProduct && !hasVariants && requiresSize && (
               <div className="mt-5 sm:mt-6">
                 <p className="text-xs sm:text-sm font-semibold tracking-widest mb-3">
                   {t("selectSize")}
