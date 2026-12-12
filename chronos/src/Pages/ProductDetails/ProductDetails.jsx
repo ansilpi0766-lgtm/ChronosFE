@@ -281,13 +281,28 @@ const ProductDetails = () => {
       ? getColorImage(selectedColorValue, selectedColorGroup.name)
       : "";
 
-  // KEEP EVERY PRODUCT IMAGE AVAILABLE IN THE THUMBNAIL GALLERY
-  const variantImages = variants.flatMap((variant) =>
-    getVariantImages(variant),
-  );
-  const productImages = [
-    ...new Set([...baseProductImages, ...variantImages].filter(Boolean)),
-  ];
+  // GET IMAGES - ONE REPRESENTATIVE VARIANT PER COLOR
+  const variantImages = (() => {
+    if (!selectedColorGroup) {
+      return variants.flatMap((variant) => getVariantImages(variant));
+    }
+
+    const seenColors = new Set();
+
+    return variants.flatMap((variant) => {
+      const color = getVariantOptionValue(variant, selectedColorGroup.name);
+
+      if (!color || seenColors.has(color)) return [];
+
+      seenColors.add(color);
+
+      return getVariantImages(variant);
+    });
+  })();
+
+  // USE VARIANT IMAGES WHEN AVAILABLE
+  const productImages =
+    variantImages.length > 0 ? [...new Set(variantImages)] : baseProductImages;
 
   // The main image is controlled by selectedImage.
   // Color/size selection and thumbnail clicks both update this state.

@@ -17,6 +17,26 @@ const normalize = (value) =>
     .trim()
     .toLowerCase();
 
+// COUNTRY-BASED PHONE VALIDATION
+const isValidPhone = (phone, country) => {
+  const digits = String(phone || "").replace(/\D/g, "");
+
+  // INDIA
+  if (country === "India") {
+    return /^[6-9]\d{9}$/.test(digits) || /^91[6-9]\d{9}$/.test(digits);
+  }
+
+  // UAE
+  if (country === "United Arab Emirates") {
+    return (
+      /^05[024568]\d{7}$/.test(digits) || /^9715[024568]\d{7}$/.test(digits)
+    );
+  }
+
+  // OTHER COUNTRIES
+  return digits.length >= 7 && digits.length <= 15;
+};
+
 const Checkout = () => {
   const navigate = useNavigate();
 
@@ -38,11 +58,12 @@ const Checkout = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // SAVE CHECKOUT DATA
+  // SAVE CHECKOUT STEP
   useEffect(() => {
     sessionStorage.setItem("checkoutStep", String(step));
   }, [step]);
 
+  // SAVE SHIPPING DATA
   useEffect(() => {
     if (shipping) {
       sessionStorage.setItem("checkoutShipping", JSON.stringify(shipping));
@@ -57,46 +78,60 @@ const Checkout = () => {
     }).format(Number(price) || 0);
 
   // SHIPPING NEXT
-  const handleShippingNext = () => {
-    if (!shipping) {
+  const handleShippingNext = (data) => {
+    const currentShipping = data || shipping;
+
+    if (!currentShipping) {
+      setError("Please complete your shipping details.");
+      return;
+    }
+
+    // VALIDATE PHONE
+    if (!isValidPhone(currentShipping.phone, currentShipping.country)) {
       setError(
-        t("pleaseCompleteShippingDetails") ||
-          "Please complete your shipping details.",
+        `Please enter a valid mobile number for ${currentShipping.country}.`,
       );
       return;
     }
 
+    setShipping(currentShipping);
     setError("");
     setStep(2);
   };
 
-  // REMOVE PRODUCT FROM CART
+  // REMOVE PRODUCT
   const handleRemoveProduct = (cartItemId) => {
     removeFromCart(cartItemId);
-
     setError("");
   };
 
-  // PLACE ORDER / STRIPE CHECKOUT
+  // PLACE ORDER
   const handlePlaceOrder = async () => {
     if (isLoading) return;
 
     setError("");
 
+    // CHECK SHIPPING
     if (!shipping) {
-      setError(
-        t("pleaseCompleteShippingDetails") ||
-          "Please complete your shipping details.",
-      );
+      setError("Please complete your shipping details.");
       setStep(1);
       return;
     }
 
+    // VALIDATE PHONE AGAIN
+    if (!isValidPhone(shipping.phone, shipping.country)) {
+      setError(`Please enter a valid mobile number for ${shipping.country}.`);
+      setStep(1);
+      return;
+    }
+
+    // CHECK CART
     if (!cart || cart.length === 0) {
       setError(t("cartEmptyError") || "Your cart is empty.");
       return;
     }
 
+    // CHECK LOGIN
     const token = localStorage.getItem("token");
 
     if (!token) {
@@ -114,6 +149,7 @@ const Checkout = () => {
     try {
       setIsLoading(true);
 
+      // PREPARE PRODUCTS
       const products = cart.map((item) => {
         const selectedVariant = item.selectedVariant || null;
 
@@ -154,6 +190,7 @@ const Checkout = () => {
 
       console.log("CHECKOUT PRODUCTS:", products);
 
+      // SHIPPING ADDRESS
       const shippingAddress = [
         shipping.firstName,
         shipping.lastName,
@@ -171,6 +208,7 @@ const Checkout = () => {
         throw new Error("Please enter a valid shipping address.");
       }
 
+      // CREATE STRIPE SESSION
       const response = await api.post("/payments/create-checkout-session", {
         products,
         shippingAddress,
@@ -182,6 +220,7 @@ const Checkout = () => {
         throw new Error("Stripe checkout URL was not received.");
       }
 
+      // REDIRECT TO STRIPE
       window.location.assign(response.data.url);
     } catch (err) {
       console.error("STRIPE CHECKOUT ERROR:", err);
@@ -278,7 +317,7 @@ const Checkout = () => {
         <div className="flex min-w-0 flex-col items-start gap-8 lg:flex-row lg:gap-8 xl:gap-12">
           {/* LEFT SIDE */}
           <div className="w-full min-w-0 flex-1">
-            {/* STEP 1: SHIPPING */}
+            {/* STEP 1 SHIPPING */}
             {step === 1 && (
               <ShippingForm
                 onNext={handleShippingNext}
@@ -289,7 +328,7 @@ const Checkout = () => {
               />
             )}
 
-            {/* STEP 2: PAYMENT */}
+            {/* STEP 2 PAYMENT */}
             {step === 2 && (
               <PaymentForm
                 onNext={() => {
@@ -303,7 +342,7 @@ const Checkout = () => {
               />
             )}
 
-            {/* STEP 3: REVIEW */}
+            {/* STEP 3 REVIEW */}
             {step === 3 && (
               <div className="w-full min-w-0">
                 {/* BACK BUTTON */}
@@ -328,6 +367,7 @@ const Checkout = () => {
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF4E8]">
                       <FaMapMarkerAlt />
                     </span>
+
                     {t("shippingTo") || "Shipping To"}
                   </h2>
 
@@ -368,9 +408,11 @@ const Checkout = () => {
                         <p className="text-xs text-gray-400">
                           Delivery Address
                         </p>
+
                         <p className="mt-1 break-words font-medium text-gray-800">
                           {shipping.address}
                         </p>
+
                         <p className="mt-1 text-gray-500">
                           {shipping.city}, {shipping.postalCode}
                         </p>
@@ -386,6 +428,7 @@ const Checkout = () => {
                       <h3 className="text-lg font-semibold text-[#421713]">
                         {t("orderItems") || "Order Items"}
                       </h3>
+
                       <p className="mt-1 text-xs text-gray-400">
                         {cart.length}{" "}
                         {cart.length === 1 ? "product" : "products"} selected
@@ -463,11 +506,13 @@ const Checkout = () => {
                             )}
                           </p>
 
-                          {/* REMOVE BUTTON - ONLY HERE */}
+                          {/* REMOVE BUTTON */}
                           <button
                             type="button"
                             onClick={() => handleRemoveProduct(item.cartItemId)}
-                            aria-label={`Remove ${item.name || "product"} from cart`}
+                            aria-label={`Remove ${
+                              item.name || "product"
+                            } from cart`}
                             title="Remove product"
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-200 text-gray-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                           >
@@ -489,6 +534,7 @@ const Checkout = () => {
                   {isLoading
                     ? "Redirecting to Stripe..."
                     : t("placeOrder") || "Place Order"}
+
                   <span>🔒</span>
                 </button>
 
@@ -500,7 +546,7 @@ const Checkout = () => {
             )}
           </div>
 
-          {/* RIGHT SIDE: CENTRED ORDER SUMMARY */}
+          {/* RIGHT SIDE ORDER SUMMARY */}
           <div className="w-full min-w-0 lg:w-[320px] lg:flex-none lg:self-center xl:w-[350px]">
             <OrderSummery />
           </div>
