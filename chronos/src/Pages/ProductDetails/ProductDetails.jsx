@@ -104,7 +104,7 @@ const ProductDetails = () => {
 
   const productName = product?.name || product?.productName || t("product");
 
-  // CART MESSAGE HELPER
+  // CART MESSAGE
   const showCartMessage = (message, type = "error") => {
     setCartMessage(message);
     setCartMessageType(type);
@@ -112,7 +112,6 @@ const ProductDetails = () => {
 
   // VARIANTS
   const variants = Array.isArray(product?.variants) ? product.variants : [];
-
   const hasVariants = variants.length > 0;
 
   const isColorOption = (name) =>
@@ -123,7 +122,7 @@ const ProductDetails = () => {
   const isSizeOption = (name) =>
     ["size", "sizes", "shoe size"].includes(normalizeOptionName(name));
 
-  // BASE IMAGES
+  // BASE PRODUCT IMAGES
   const baseProductImages = useMemo(() => {
     if (!product) return [];
 
@@ -220,7 +219,6 @@ const ProductDetails = () => {
 
     const allSelected = optionGroups.every((group) => {
       const value = selectedOptions[normalizeOptionName(group.name)];
-
       return value !== undefined && value !== "";
     });
 
@@ -249,24 +247,51 @@ const ProductDetails = () => {
     : getStockValue(product);
 
   const availableSizes = parseProductSizes(product?.size);
-
   const requiresSize = !hasVariants && availableSizes.length > 0;
 
-  const variantImages = getVariantImages(selectedVariant);
+  // SELECTED COLOR
+  const selectedColorGroup = optionGroups.find((group) =>
+    isColorOption(group.name),
+  );
 
-  const productImages = [...new Set([...baseProductImages, ...variantImages])];
+  const selectedColorValue = selectedColorGroup
+    ? selectedOptions[normalizeOptionName(selectedColorGroup.name)] || ""
+    : "";
 
-  // COLOR IMAGE
+  // GET ONE IMAGE FOR A PARTICULAR COLOR
   const getColorImage = (colorValue, groupName) => {
-    const matchingVariant = variants.find(
+    if (!colorValue) return "";
+
+    const matchingVariants = variants.filter(
       (variant) =>
         getVariantOptionValue(variant, groupName) ===
-          normalizeOptionValue(colorValue) &&
-        getVariantImages(variant).length > 0,
+        normalizeOptionValue(colorValue),
     );
 
-    return getVariantImages(matchingVariant)[0] || baseProductImages[0] || "";
+    for (const variant of matchingVariants) {
+      const images = getVariantImages(variant);
+      if (images.length > 0) return images[0];
+    }
+
+    return "";
   };
+  // IMAGE OF SELECTED COLOR
+  const selectedColorImage =
+    selectedColorGroup && selectedColorValue
+      ? getColorImage(selectedColorValue, selectedColorGroup.name)
+      : "";
+
+  // KEEP EVERY PRODUCT IMAGE AVAILABLE IN THE THUMBNAIL GALLERY
+  const variantImages = variants.flatMap((variant) =>
+    getVariantImages(variant),
+  );
+  const productImages = [
+    ...new Set([...baseProductImages, ...variantImages].filter(Boolean)),
+  ];
+
+  // The main image is controlled by selectedImage.
+  // Color/size selection and thumbnail clicks both update this state.
+  const activeMainImage = selectedImage || productImages[0] || "";
 
   // AED PRICE FORMAT
   const formatPrice = (price) => {
@@ -299,9 +324,7 @@ const ProductDetails = () => {
         setCartMessageType("");
         setRelatedProducts([]);
 
-        // FETCH SINGLE PRODUCT USING SHARED API
         const response = await api.get(`/products/${id}`);
-
         const data = response.data;
 
         const fetchedProduct =
@@ -361,10 +384,9 @@ const ProductDetails = () => {
 
         setSelectedImage(firstVariantImages[0] || mainImages[0] || "");
 
-        // RELATED PRODUCTS USING SHARED API
+        // RELATED PRODUCTS
         try {
           const productsResponse = await api.get("/products");
-
           const productsData = productsResponse.data;
 
           const allProducts = Array.isArray(productsData)
@@ -460,25 +482,71 @@ const ProductDetails = () => {
     });
 
     if (!(nextVariant.options || []).length) {
+      // UPDATE SELECTED OPTIONS
+      setSelectedOptions(nextOptions);
+
+      setQuantity(1);
+      setCartMessage("");
+      setCartMessageType("");
+
+      // CHANGE MAIN IMAGE WHEN COLOR CHANGES
+      if (isColorOption(groupName)) {
+        const variantImages = getVariantImages(nextVariant);
+
+        const colorImage = variantImages[0] || getColorImage(value, groupName);
+
+        if (colorImage) {
+          setSelectedImage(colorImage);
+        }
+
+        return;
+      }
+
+      // UPDATE IMAGE FOR OTHER OPTIONS
+      const nextImage = getVariantImages(nextVariant)[0];
+
+      if (nextImage) {
+        setSelectedImage(nextImage);
+      }
       nextOptions.__sku = nextVariant.sku;
     }
 
+    // UPDATE OPTIONS
     setSelectedOptions(nextOptions);
+
     setQuantity(1);
     setCartMessage("");
     setCartMessageType("");
+
+    // COLOR CHANGE: use the same exact image shown on that color's swatch.
+    // This keeps the main image in sync with the selected color.
+    if (isColorOption(groupName)) {
+      const colorImage = getColorImage(value, groupName);
+
+      if (colorImage) {
+        setSelectedImage(colorImage);
+        return;
+      }
+    }
+
+    // For non-color option changes (for example size), use the selected variant image.
+    const nextVariantImages = getVariantImages(nextVariant);
+    const nextImage = nextVariantImages[0] || baseProductImages[0] || "";
+
+    if (nextImage) setSelectedImage(nextImage);
   };
 
-  // UPDATE IMAGE WHEN VARIANT CHANGES
+  // KEEP SELECTED IMAGE INSIDE CURRENT GALLERY
   useEffect(() => {
-    if (!selectedVariant) return;
-
-    const images = getVariantImages(selectedVariant);
-
-    if (images.length > 0) {
-      setSelectedImage(images[0]);
+    if (productImages.length === 0) {
+      if (selectedImage) setSelectedImage("");
+      return;
     }
-  }, [selectedVariant]);
+
+    if (!productImages.includes(selectedImage)) {
+      setSelectedImage(productImages[0]);
+    }
+  }, [productImages, selectedImage]);
 
   // OPTION AVAILABILITY
   const isOptionAvailable = (group, value) => {
@@ -555,7 +623,7 @@ const ProductDetails = () => {
     return {
       ...product,
       name: productName,
-      image: selectedImage || variantImages[0] || baseProductImages[0] || "",
+      image: activeMainImage,
       images: productImages,
       price: Number(product.price),
       size: hasVariants ? variantSize : selectedSize,
@@ -691,7 +759,7 @@ const ProductDetails = () => {
                   type="button"
                   onClick={() => setSelectedImage(image)}
                   className={`w-[58px] h-[58px] sm:w-full sm:h-auto sm:aspect-square shrink-0 border p-1 transition ${
-                    selectedImage === image
+                    activeMainImage === image
                       ? "border-[#421713] border-2"
                       : "border-gray-200 hover:border-gray-400"
                   }`}
@@ -715,9 +783,10 @@ const ProductDetails = () => {
 
             {/* MAIN IMAGE */}
             <div className="relative flex-1 min-w-0 border border-gray-100 aspect-square bg-white">
-              {selectedImage ? (
+              {activeMainImage ? (
                 <img
-                  src={selectedImage}
+                  key={activeMainImage}
+                  src={activeMainImage}
                   alt={productName}
                   className="w-full h-full object-contain p-3 sm:p-5 md:p-7"
                 />
