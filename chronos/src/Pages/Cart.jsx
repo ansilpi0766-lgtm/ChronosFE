@@ -205,6 +205,37 @@ const Cart = () => {
               );
             })}
           </div>
+          {/* WISHLIST */}
+          <Link
+            to="/wishlist"
+            className="relative flex items-center justify-center"
+            aria-label="Wishlist"
+            title="Wishlist"
+          >
+            <Heart size={19} />
+
+            {wishlistCount > 0 && (
+              <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#FFC400] text-[9px] text-black">
+                {wishlistCount}
+              </span>
+            )}
+          </Link>
+
+          {/* CART */}
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="relative flex items-center justify-center"
+            aria-label={t("cart")}
+          >
+            <ShoppingCart size={19} />
+
+            {cartCount > 0 && (
+              <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#FFC400] text-[9px] text-black">
+                {cartCount}
+              </span>
+            )}
+          </button>
 
           {/* ORDER SUMMARY */}
           <div className="bg-[#f8f6f2] p-4 sm:p-6 md:p-7 h-fit w-full min-w-0 lg:sticky lg:top-24">

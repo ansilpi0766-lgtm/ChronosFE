@@ -21,20 +21,111 @@ const normalize = (value) =>
 const isValidPhone = (phone, country) => {
   const digits = String(phone || "").replace(/\D/g, "");
 
-  // INDIA
   if (country === "India") {
     return /^[6-9]\d{9}$/.test(digits) || /^91[6-9]\d{9}$/.test(digits);
   }
 
-  // UAE
   if (country === "United Arab Emirates") {
     return (
       /^05[024568]\d{7}$/.test(digits) || /^9715[024568]\d{7}$/.test(digits)
     );
   }
 
-  // OTHER COUNTRIES
   return digits.length >= 7 && digits.length <= 15;
+};
+
+// GET OPTION VALUE
+const getOptionValue = (options, names) => {
+  if (!Array.isArray(options)) return "";
+
+  const option = options.find((item) => names.includes(normalize(item.name)));
+
+  return option?.value || "";
+};
+
+// GET SELECTED VARIANT
+const getSelectedVariant = (item) => {
+  const variants = Array.isArray(item.variants) ? item.variants : [];
+
+  let selectedVariant = item.selectedVariant || null;
+
+  const savedOptions = Array.isArray(item.variantOptions)
+    ? item.variantOptions
+    : [];
+
+  // Recover using SKU
+  if (!selectedVariant && item.sku) {
+    selectedVariant =
+      variants.find((variant) => variant.sku === item.sku) || null;
+  }
+
+  // Recover using selected options
+  if (!selectedVariant && variants.length > 0) {
+    const size =
+      getOptionValue(savedOptions, ["size", "sizes", "shoe size"]) ||
+      item.size ||
+      "";
+
+    const color =
+      getOptionValue(savedOptions, ["color", "colour", "colors", "colours"]) ||
+      item.selectedColor ||
+      "";
+
+    const selectedValues = {};
+
+    savedOptions.forEach((option) => {
+      if (option.name && option.value) {
+        selectedValues[normalize(option.name)] = normalize(option.value);
+      }
+    });
+
+    if (size) selectedValues.size = normalize(size);
+
+    if (color) {
+      selectedValues.color = normalize(color);
+      selectedValues.colour = normalize(color);
+    }
+
+    const keys = Object.keys(selectedValues);
+
+    if (keys.length > 0) {
+      selectedVariant =
+        variants.find((variant) =>
+          keys.every((key) => {
+            const option = (variant.options || []).find(
+              (entry) => normalize(entry.name) === key,
+            );
+
+            return option && normalize(option.value) === selectedValues[key];
+          }),
+        ) || null;
+    } else if (variants.length === 1) {
+      selectedVariant = variants[0];
+    }
+  }
+
+  // Restore original variant data when possible
+  if (selectedVariant && variants.length > 0) {
+    const originalVariant = variants.find(
+      (variant) =>
+        (selectedVariant.sku && variant.sku === selectedVariant.sku) ||
+        (selectedVariant._id && variant._id === selectedVariant._id) ||
+        (selectedVariant.id && variant.id === selectedVariant.id),
+    );
+
+    if (originalVariant) {
+      selectedVariant = {
+        ...originalVariant,
+        ...selectedVariant,
+        options:
+          selectedVariant.options?.length > 0
+            ? selectedVariant.options
+            : originalVariant.options || [],
+      };
+    }
+  }
+
+  return selectedVariant;
 };
 
 const Checkout = () => {
@@ -86,7 +177,6 @@ const Checkout = () => {
       return;
     }
 
-    // VALIDATE PHONE
     if (!isValidPhone(currentShipping.phone, currentShipping.country)) {
       setError(
         `Please enter a valid mobile number for ${currentShipping.country}.`,
@@ -105,6 +195,72 @@ const Checkout = () => {
     setError("");
   };
 
+  // PREPARE CHECKOUT PRODUCTS
+  const prepareCheckoutProducts = () => {
+    return cart.map((item) => {
+      const variants = Array.isArray(item.variants) ? item.variants : [];
+
+      const selectedVariant = getSelectedVariant(item);
+
+      const hasVariants = variants.length > 0;
+
+      // Validate selected variant
+      if (hasVariants && !selectedVariant) {
+        throw new Error(
+          `Please remove ${item.name || item.productName || "this product"} from your cart and add it again after selecting its options.`,
+        );
+      }
+
+      const savedOptions = Array.isArray(item.variantOptions)
+        ? item.variantOptions
+        : [];
+
+      const variantOptions =
+        selectedVariant?.options?.length > 0
+          ? selectedVariant.options
+          : savedOptions;
+
+      const size =
+        getOptionValue(variantOptions, ["size", "sizes", "shoe size"]) ||
+        item.size ||
+        "";
+
+      const color =
+        getOptionValue(variantOptions, [
+          "color",
+          "colour",
+          "colors",
+          "colours",
+        ]) ||
+        item.selectedColor ||
+        "";
+
+      if (!item._id) {
+        throw new Error("A product in your cart has an invalid product ID.");
+      }
+
+      if (
+        !Number.isFinite(Number(item.quantity)) ||
+        Number(item.quantity) < 1
+      ) {
+        throw new Error(
+          `Invalid quantity for ${item.name || item.productName || "product"}.`,
+        );
+      }
+
+      return {
+        product: item._id,
+        quantity: Number(item.quantity),
+        size,
+
+        variantSku: selectedVariant?.sku || item.sku || "",
+
+        variantOptions,
+        selectedColor: color,
+      };
+    });
+  };
+
   // PLACE ORDER
   const handlePlaceOrder = async () => {
     if (isLoading) return;
@@ -118,7 +274,7 @@ const Checkout = () => {
       return;
     }
 
-    // VALIDATE PHONE AGAIN
+    // VALIDATE PHONE
     if (!isValidPhone(shipping.phone, shipping.country)) {
       setError(`Please enter a valid mobile number for ${shipping.country}.`);
       setStep(1);
@@ -150,43 +306,7 @@ const Checkout = () => {
       setIsLoading(true);
 
       // PREPARE PRODUCTS
-      const products = cart.map((item) => {
-        const selectedVariant = item.selectedVariant || null;
-
-        const variantOptions =
-          selectedVariant?.options || item.variantOptions || [];
-
-        const selectedSize =
-          variantOptions.find((option) => normalize(option.name) === "size")
-            ?.value ||
-          item.size ||
-          "";
-
-        const selectedColor =
-          variantOptions.find((option) =>
-            ["color", "colour"].includes(normalize(option.name)),
-          )?.value || "";
-
-        const hasVariants =
-          Array.isArray(item.variants) && item.variants.length > 0;
-
-        if (hasVariants && !selectedVariant?.sku && !item.sku) {
-          throw new Error(
-            `Please select a variant for ${
-              item.name || item.productName || "this product"
-            }. Remove it from your cart and select the options again.`,
-          );
-        }
-
-        return {
-          product: item._id,
-          quantity: Number(item.quantity),
-          size: selectedSize,
-          variantSku: selectedVariant?.sku || item.sku || "",
-          variantOptions,
-          selectedColor,
-        };
-      });
+      const products = prepareCheckoutProducts();
 
       console.log("CHECKOUT PRODUCTS:", products);
 
@@ -259,17 +379,22 @@ const Checkout = () => {
 
   // VARIANT DETAILS
   const getVariantDetails = (item) => {
-    const options = item.selectedVariant?.options || item.variantOptions || [];
+    const selectedVariant = getSelectedVariant(item);
+
+    const options =
+      selectedVariant?.options?.length > 0
+        ? selectedVariant.options
+        : item.variantOptions || [];
 
     const size =
-      options.find((option) => normalize(option.name) === "size")?.value ||
+      getOptionValue(options, ["size", "sizes", "shoe size"]) ||
       item.size ||
       "";
 
     const color =
-      options.find((option) =>
-        ["color", "colour"].includes(normalize(option.name)),
-      )?.value || "";
+      getOptionValue(options, ["color", "colour", "colors", "colours"]) ||
+      item.selectedColor ||
+      "";
 
     return { size, color };
   };
@@ -489,9 +614,9 @@ const Checkout = () => {
                               )}
                             </div>
 
-                            {item.selectedVariant?.sku && (
+                            {getSelectedVariant(item)?.sku && (
                               <p className="mt-1 text-[10px] text-gray-400">
-                                SKU: {item.selectedVariant.sku}
+                                SKU: {getSelectedVariant(item).sku}
                               </p>
                             )}
                           </div>

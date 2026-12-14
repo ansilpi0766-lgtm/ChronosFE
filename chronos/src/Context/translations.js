@@ -236,6 +236,16 @@ const translations = {
     reviewOrder: "REVIEW ORDER",
     encryptedPayment: "Secure and encrypted payment powered by Stripe.",
 
+    wishlist: "My Wishlist",
+    savedProducts: "Saved Products",
+    emptyWishlist: "Your Wishlist is Empty",
+    wishlistDescription: "Save your favourite luxury pieces in one place.",
+    exploreCollection: "EXPLORE COLLECTION",
+    addToWishlist: "Added to wishlist!",
+    removeFromWishlist: "Removed from wishlist.",
+    clearWishlist: "CLEAR WISHLIST",
+    addToCart: "ADD TO CART",
+
     // Authentication
     password: "Password",
     confirmPassword: "Confirm Password",
@@ -540,6 +550,15 @@ const translations = {
     deliveryDescription: "شحن عالمي مجاني",
     returns: "إرجاع خلال 30 يوماً",
     warranty: "الضمان",
+    wishlist: "قائمة أمنياتي",
+    savedProducts: "المنتجات المحفوظة",
+    emptyWishlist: "قائمة أمنياتك فارغة",
+    wishlistDescription: "احفظ قطعك الفاخرة المفضلة في مكان واحد.",
+    exploreCollection: "استكشف المجموعة",
+    addToWishlist: "تمت الإضافة إلى قائمة الأمنيات!",
+    removeFromWishlist: "تمت الإزالة من قائمة الأمنيات.",
+    clearWishlist: "مسح قائمة الأمنيات",
+    addToCart: "أضف إلى السلة",
 
     // Footer
     timepieces: "الساعات",

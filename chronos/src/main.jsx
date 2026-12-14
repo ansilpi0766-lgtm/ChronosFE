@@ -6,12 +6,15 @@ import App from "./App.jsx";
 
 import { CartProvider } from "./Context/CartContext";
 import { LanguageProvider } from "./Context/LanguageContext";
+import { WishlistProvider } from "./Context/WishlistContext.jsx";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <LanguageProvider>
       <CartProvider>
-        <App />
+        <WishlistProvider>
+          <App />
+        </WishlistProvider>
       </CartProvider>
     </LanguageProvider>
   </StrictMode>,

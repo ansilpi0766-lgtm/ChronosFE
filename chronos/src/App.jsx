@@ -22,6 +22,7 @@ import Login from "./Pages/Login";
 import Register from "./Pages/Register";
 import Profile from "./Pages/Profile";
 import FAQ from "./Pages/FAQ";
+import Wishlist from "./Pages/Wishlist";
 import PaymentSuccess from "./Pages/PaymentSuccess";
 
 import { useLanguage } from "./Context/LanguageContext";
@@ -178,6 +179,10 @@ const router = createBrowserRouter([
       {
         path: "payment-success",
         element: <PaymentSuccess />,
+      },
+      {
+        path: "wishlist",
+        element: <Wishlist />,
       },
     ],
   },

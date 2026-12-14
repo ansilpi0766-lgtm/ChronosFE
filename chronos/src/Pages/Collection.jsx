@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, X } from "lucide-react";
+import { toast } from "react-toastify";
 
 import CollectionHeader from "../Components/OurCollections/CollectionHeader";
 import CollectionFilters from "../Components/OurCollections/CollectionFilters";
@@ -9,6 +10,7 @@ import ProductGrid from "../Components/OurCollections/ProductGrid";
 
 import { api } from "../Services/api";
 
+// NORMALIZE VALUES
 const normalize = (value) => {
   if (value && typeof value === "object") {
     value = value.name || value.categoryName || value.title || "";
@@ -20,6 +22,7 @@ const normalize = (value) => {
     .replace(/[^a-z0-9]/g, "");
 };
 
+// CATEGORY MATCHING
 const categoryMatches = (productCategory, selectedCategory) => {
   const productValue = normalize(productCategory);
   const selectedValue = normalize(selectedCategory);
@@ -40,6 +43,7 @@ const categoryMatches = (productCategory, selectedCategory) => {
   return group ? group.includes(productValue) : productValue === selectedValue;
 };
 
+// GENDER MATCHING
 const genderMatches = (product, selectedGender) => {
   const value = normalize(
     product.gender || product.targetAudience || product.audience,
@@ -66,13 +70,16 @@ const Collection = () => {
   const urlCategory = searchParams.get("category");
   const urlGender = searchParams.get("gender");
 
+  // PRODUCTS
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // FILTER STATES
   const [category, setCategory] = useState(urlCategory || "All Collections");
 
   const [gender, setGender] = useState(urlGender || "All");
+
   const [collection, setCollection] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("");
@@ -80,7 +87,7 @@ const Collection = () => {
 
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
-  // Prevent background scrolling when mobile filters are open
+  // PREVENT BACKGROUND SCROLLING
   useEffect(() => {
     document.body.style.overflow = showMobileFilters ? "hidden" : "";
 
@@ -89,20 +96,26 @@ const Collection = () => {
     };
   }, [showMobileFilters]);
 
-  // Synchronize URL filters
+  // SYNCHRONIZE URL FILTERS
   useEffect(() => {
     setCategory(urlCategory || "All Collections");
     setGender(urlGender || "All");
   }, [urlCategory, urlGender]);
 
-  // Fetch products
+  // FETCH PRODUCTS WITH REACT TOASTIFY
   useEffect(() => {
+    let isMounted = true;
+    let toastId = null;
+
     const fetchProducts = async () => {
+      toastId = toast.loading("Loading products...");
+
       try {
         setLoading(true);
         setError("");
 
         const response = await api.get("/products");
+
         const data = response.data;
 
         const productList = Array.isArray(data)
@@ -115,20 +128,56 @@ const Collection = () => {
                 ? data.data.products
                 : [];
 
+        if (!isMounted) return;
+
         setProducts(productList);
+
+        // SUCCESS TOAST
+        toast.update(toastId, {
+          render: `${productList.length} products loaded successfully!`,
+          type: "success",
+          isLoading: false,
+          autoClose: 2000,
+          closeOnClick: true,
+        });
       } catch (err) {
         console.error("Product fetching error:", err);
 
-        setError(err.response?.data?.message || "Unable to load products.");
+        if (!isMounted) return;
+
+        const errorMessage =
+          err.response?.data?.message || "Unable to load products.";
+
+        setError(errorMessage);
+
+        // ERROR TOAST
+        toast.update(toastId, {
+          render: errorMessage,
+          type: "error",
+          isLoading: false,
+          autoClose: 3000,
+          closeOnClick: true,
+        });
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchProducts();
+
+    return () => {
+      isMounted = false;
+
+      // REMOVE UNFINISHED LOADING TOAST
+      if (toastId !== null) {
+        toast.dismiss(toastId);
+      }
+    };
   }, []);
 
-  // Category changes
+  // CATEGORY CHANGES
   const handleCategoryChange = (value) => {
     setCategory(value);
 
@@ -139,40 +188,41 @@ const Collection = () => {
     }
   };
 
-  // Gender changes
+  // GENDER CHANGES
   const handleGenderChange = (value) => {
     setGender(value);
   };
 
-  // Reset filters
+  // RESET FILTERS
   const handleResetFilters = () => {
     setCollection("");
     setMaxPrice(35000);
   };
 
-  // Filter products
+  // FILTER PRODUCTS
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
-    // Category filter
+    // CATEGORY FILTER
     if (category && category !== "All Collections") {
       result = result.filter((product) =>
         categoryMatches(product.category, category),
       );
     }
 
-    // Gender filter
+    // GENDER FILTER
     if (gender && gender !== "All") {
       result = result.filter((product) => genderMatches(product, gender));
     }
 
-    // Collection filters
+    // NEW ARRIVALS
     if (collection === "New Arrivals") {
       result.sort(
         (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
       );
     }
 
+    // FEATURED
     if (collection === "Featured") {
       result = result.filter(
         (product) =>
@@ -180,6 +230,7 @@ const Collection = () => {
       );
     }
 
+    // BEST SELLERS
     if (collection === "Best Sellers") {
       result = result.filter(
         (product) =>
@@ -195,10 +246,10 @@ const Collection = () => {
       );
     }
 
-    // Price filter
+    // PRICE FILTER
     result = result.filter((product) => Number(product.price || 0) <= maxPrice);
 
-    // Search filter
+    // SEARCH FILTER
     if (search.trim()) {
       const searchValue = search.toLowerCase().trim();
 
@@ -217,7 +268,7 @@ const Collection = () => {
       );
     }
 
-    // Sorting
+    // SORTING
     if (sort === "price-low") {
       result.sort((a, b) => Number(a.price) - Number(b.price));
     } else if (sort === "price-high") {

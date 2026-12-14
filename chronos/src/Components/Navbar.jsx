@@ -1,14 +1,27 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { Globe, Search, ShoppingCart, User, X, Menu } from "lucide-react";
+import {
+  Globe,
+  Search,
+  ShoppingCart,
+  User,
+  X,
+  Menu,
+  Heart,
+} from "lucide-react";
 
 import CartDrawer from "./CartDrawer";
+
 import { useCart } from "../Context/CartContext";
+import { useWishlist } from "../Context/WishlistContext";
 import { useLanguage } from "../Context/LanguageContext";
 import { api } from "../Services/api";
 
+// ========================================
 // PRODUCT IMAGE HELPER
+// ========================================
+
 const getProductImage = (product) => {
   const image = product.image || product.images?.[0];
 
@@ -17,34 +30,47 @@ const getProductImage = (product) => {
   return image?.url || image?.secure_url || "";
 };
 
+// ========================================
+// NAVBAR
+// ========================================
+
 const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
   const isHomePage = location.pathname === "/";
 
+  // CONTEXTS
+  const { cart } = useCart();
+
+  const { wishlist = [], wishlistCount: contextWishlistCount } = useWishlist();
+
+  const { language, setLanguage, isArabic, t } = useLanguage();
+
+  // STATES
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // SHARED LANGUAGE CONTEXT
-  const { language, setLanguage, isArabic, t } = useLanguage();
-
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const { cart } = useCart();
-
-  const isLoggedIn = Boolean(localStorage.getItem("token"));
-
+  // COUNTS
   const cartCount = cart.reduce(
     (total, item) => total + (item.quantity || 1),
     0,
   );
 
-  // ABOUT AND CONTACT NAVIGATION
+  const wishlistCount = contextWishlistCount ?? wishlist.length;
+
+  const isLoggedIn = Boolean(localStorage.getItem("token"));
+
+  // ========================================
+  // ABOUT / CONTACT NAVIGATION
+  // ========================================
+
   const handleSectionNavigation = (sectionId) => {
     setMobileMenuOpen(false);
 
@@ -60,7 +86,10 @@ const Navbar = () => {
     }
   };
 
-  // HANDLE SCROLL AFTER NAVIGATION FROM ANOTHER PAGE
+  // ========================================
+  // SCROLL AFTER NAVIGATION
+  // ========================================
+
   useEffect(() => {
     if (location.pathname === "/" && location.state?.scrollTo) {
       const sectionId = location.state.scrollTo;
@@ -71,19 +100,28 @@ const Navbar = () => {
           block: "start",
         });
 
-        navigate("/", { replace: true, state: {} });
+        navigate("/", {
+          replace: true,
+          state: null,
+        });
       }, 300);
 
       return () => clearTimeout(timer);
     }
   }, [location.pathname, location.state, navigate]);
 
-  // CLOSE MOBILE MENU ON ROUTE CHANGE
+  // ========================================
+  // CLOSE MOBILE MENU
+  // ========================================
+
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
+  // ========================================
   // FETCH PRODUCTS FOR SEARCH
+  // ========================================
+
   useEffect(() => {
     if (!searchOpen) return;
 
@@ -117,7 +155,10 @@ const Navbar = () => {
     fetchProducts();
   }, [searchOpen, language]);
 
+  // ========================================
   // FILTER PRODUCTS
+  // ========================================
+
   const filteredProducts = useMemo(() => {
     const search = searchText.trim().toLowerCase();
 
@@ -137,7 +178,10 @@ const Navbar = () => {
     });
   }, [products, searchText]);
 
+  // ========================================
   // NAVIGATION LINKS
+  // ========================================
+
   const NavigationLinks = () => (
     <>
       <Link
@@ -174,9 +218,12 @@ const Navbar = () => {
     </>
   );
 
+  // ========================================
+  // RENDER
+  // ========================================
+
   return (
     <>
-      {/* NAVBAR */}
       <nav
         dir={isArabic ? "rtl" : "ltr"}
         className={`z-50 w-full text-[#FFEDD0] ${
@@ -186,10 +233,13 @@ const Navbar = () => {
         }`}
       >
         {/* NAVBAR CONTENT */}
+
         <div className="relative flex min-h-[70px] w-full items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:min-h-[85px] lg:px-10 lg:py-5">
           {/* LEFT SIDE */}
+
           <div className="flex items-center gap-5 lg:gap-7">
             {/* MOBILE MENU */}
+
             <button
               type="button"
               onClick={() => {
@@ -198,18 +248,19 @@ const Navbar = () => {
               }}
               className="flex items-center justify-center lg:hidden"
               aria-label={t("menu")}
-              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X size={23} /> : <Menu size={23} />}
             </button>
 
             {/* DESKTOP NAVIGATION */}
+
             <div className="hidden items-center gap-5 lg:flex xl:gap-7">
               <NavigationLinks />
             </div>
           </div>
 
           {/* CENTER LOGO */}
+
           <Link to="/" dir="ltr" className="absolute left-1/2 -translate-x-1/2">
             <h1 className="whitespace-nowrap text-lg font-normal tracking-[0.2em] sm:text-xl lg:text-2xl lg:tracking-widest">
               CHRONOS
@@ -217,8 +268,10 @@ const Navbar = () => {
           </Link>
 
           {/* RIGHT SIDE ICONS */}
+
           <div className="flex items-center gap-3 sm:gap-4 lg:gap-5" dir="ltr">
             {/* LANGUAGE SELECTOR */}
+
             <div className="hidden items-center gap-2 sm:flex">
               <Globe size={17} />
 
@@ -239,6 +292,7 @@ const Navbar = () => {
             </div>
 
             {/* SEARCH */}
+
             <button
               type="button"
               onClick={() => {
@@ -252,7 +306,29 @@ const Navbar = () => {
               {searchOpen ? <X size={19} /> : <Search size={19} />}
             </button>
 
+            {/* WISHLIST */}
+
+            <Link
+              to="/wishlist"
+              onClick={() => {
+                setSearchOpen(false);
+                setMobileMenuOpen(false);
+              }}
+              className="relative flex items-center justify-center transition hover:text-[#D9B96E]"
+              aria-label="Wishlist"
+              title="My Wishlist"
+            >
+              <Heart size={20} />
+
+              {wishlistCount > 0 && (
+                <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FFC400] px-1 text-[9px] font-semibold text-black">
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
+
             {/* CART */}
+
             <button
               type="button"
               onClick={() => setCartOpen(true)}
@@ -269,6 +345,7 @@ const Navbar = () => {
             </button>
 
             {/* USER PROFILE */}
+
             <Link
               to={isLoggedIn ? "/profile" : "/login"}
               className="flex items-center justify-center"
@@ -280,6 +357,7 @@ const Navbar = () => {
         </div>
 
         {/* MOBILE MENU */}
+
         {mobileMenuOpen && (
           <div
             dir={isArabic ? "rtl" : "ltr"}
@@ -288,7 +366,19 @@ const Navbar = () => {
             <div className="flex flex-col gap-6">
               <NavigationLinks />
 
-              {/* MOBILE LANGUAGE SELECTOR */}
+              {/* MOBILE WISHLIST */}
+
+              <Link
+                to="/wishlist"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-3 text-sm transition hover:text-[#D9B96E]"
+              >
+                <Heart size={19} />
+                <span>My Wishlist ({wishlistCount})</span>
+              </Link>
+
+              {/* MOBILE LANGUAGE */}
+
               <div className="flex items-center justify-between border-t border-[#FFEDD0]/20 pt-5">
                 <div className="flex items-center gap-2">
                   <Globe size={17} />
@@ -310,6 +400,7 @@ const Navbar = () => {
         )}
 
         {/* SEARCH BOX */}
+
         {searchOpen && (
           <div
             dir={isArabic ? "rtl" : "ltr"}
@@ -396,6 +487,7 @@ const Navbar = () => {
       </nav>
 
       {/* CART DRAWER */}
+
       {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}
     </>
   );
